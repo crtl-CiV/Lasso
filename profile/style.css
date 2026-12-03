@@ -1,0 +1,305 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f0f2f5;
+    color: #1c1e21;
+}
+
+.page {
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 0 20px;
+}
+
+
+/* =========================
+   PAGE TITLE
+========================= */
+
+.page-title {
+    margin-bottom: 20px;
+}
+
+.page-title h1 {
+    font-size: 28px;
+}
+
+.page-title p {
+    color: #65676b;
+    margin-top: 6px;
+}
+
+
+/* =========================
+   PROFILE CARD
+========================= */
+
+.profile-card {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    margin-bottom: 25px;
+}
+
+
+/* =========================
+   COVER PHOTO
+========================= */
+
+.cover {
+    height: 250px;
+
+    background:
+        linear-gradient(
+            135deg,
+            #1877f2,
+            #6c5ce7
+        );
+
+    background-size: cover;
+    background-position: center;
+
+    position: relative;
+}
+
+
+/* =========================
+   PROFILE PICTURE
+========================= */
+
+.profile-picture-wrapper {
+    position: absolute;
+    left: 35px;
+    bottom: -65px;
+}
+
+.profile-picture {
+    width: 140px;
+    height: 140px;
+
+    border-radius: 50%;
+
+    border: 5px solid white;
+
+    object-fit: cover;
+
+    background: #ddd;
+}
+
+.default-profile {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background: #d8dadf;
+
+    font-size: 55px;
+}
+
+
+/* =========================
+   PROFILE INFORMATION
+========================= */
+
+.profile-info {
+    padding: 80px 35px 30px;
+}
+
+.profile-name {
+    font-size: 27px;
+    font-weight: bold;
+}
+
+.profile-details {
+    margin-top: 15px;
+    color: #65676b;
+}
+
+.profile-detail {
+    margin: 8px 0;
+
+    display: flex;
+    align-items: center;
+
+    gap: 8px;
+}
+
+.detail-icon {
+    width: 25px;
+}
+
+
+/* =========================
+   CUSTOMIZATION CARD
+========================= */
+
+.customize-card {
+    background: white;
+
+    padding: 30px;
+
+    border-radius: 12px;
+
+    box-shadow:
+        0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.customize-card h2 {
+    margin-bottom: 25px;
+    font-size: 22px;
+}
+
+
+/* =========================
+   FORM
+========================= */
+
+.form-group {
+    margin-bottom: 22px;
+}
+
+.form-group label {
+    display: block;
+
+    font-weight: bold;
+
+    margin-bottom: 8px;
+}
+
+input[type="text"],
+input[type="file"] {
+    width: 100%;
+
+    padding: 12px;
+
+    border: 1px solid #ccd0d5;
+
+    border-radius: 8px;
+
+    font-size: 15px;
+
+    background: white;
+}
+
+input[type="text"]:focus {
+    outline: none;
+
+    border-color: #1877f2;
+
+    box-shadow:
+        0 0 0 2px
+        rgba(24, 119, 242, 0.15);
+}
+
+.file-help {
+    font-size: 13px;
+
+    color: #65676b;
+
+    margin-top: 6px;
+}
+
+
+/* =========================
+   BUTTONS
+========================= */
+
+.buttons {
+    display: flex;
+
+    justify-content: flex-end;
+
+    gap: 10px;
+
+    margin-top: 25px;
+}
+
+button {
+    border: none;
+
+    padding: 12px 22px;
+
+    border-radius: 8px;
+
+    font-size: 15px;
+
+    font-weight: bold;
+
+    cursor: pointer;
+}
+
+.cancel-btn {
+    background: #e4e6eb;
+
+    color: #1c1e21;
+}
+
+.save-btn {
+    background: #1877f2;
+
+    color: white;
+}
+
+.save-btn:hover {
+    background: #166fe5;
+}
+
+.cancel-btn:hover {
+    background: #d8dadf;
+}
+
+
+/* =========================
+   MOBILE
+========================= */
+
+@media (max-width: 600px) {
+
+    .page {
+        margin: 20px auto;
+
+        padding: 0 10px;
+    }
+
+    .cover {
+        height: 180px;
+    }
+
+    .profile-picture-wrapper {
+        left: 20px;
+
+        bottom: -50px;
+    }
+
+    .profile-picture {
+        width: 110px;
+
+        height: 110px;
+    }
+
+    .profile-info {
+        padding: 65px 20px 25px;
+    }
+
+    .profile-name {
+        font-size: 23px;
+    }
+
+    .customize-card {
+        padding: 20px;
+    }
+
+    .buttons {
+        flex-direction: column;
+    }
+
+    button {
+        width: 100%;
+    }
+}

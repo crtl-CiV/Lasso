@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Verification</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <main class="container">
+        <div class="card">
+            <div class="icon">✓</div>
+
+            <h1>Verify Your Code</h1>
+            <p class="description">
+                Enter your 6-character verification code below.
+            </p>
+
+            <form id="verifyForm">
+                <label for="code">Verification Code</label>
+
+                <input
+                    type="text"
+                    id="code"
+                    name="code"
+                    maxlength="6"
+                    minlength="6"
+                    autocomplete="one-time-code"
+                    placeholder="ABC123"
+                    required
+                >
+
+                <button type="submit" id="verifyButton">
+                    Verify Code
+                </button>
+            </form>
+
+            <div id="message" class="message"></div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

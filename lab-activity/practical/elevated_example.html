@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rotciv's Dynamic Portfolio</title>
+    <link rel="stylesheet" href="elevated_example.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&family=Montserrat:wght@500&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="main-wrapper">
+        <header class="page-header">
+            <h1 id="pageTitle">Rotciv's Interactive Portfolio</h1>
+            <p>Exploring web development with a dynamic touch.</p>
+        </header>
+
+        <div class="sections-container">
+
+            <section class="portfolio-section" id="personalDetails">
+                <button class="section-toggle-btn blue" onclick="toggleSectionContent(this)">
+                    <span class="btn-text">Personal Details</span>
+                    <span class="toggle-icon"></span>
+                </button>
+                <div class="section-content">
+                    <div class="content-item">
+                        <h3><i class="fas fa-map-marker-alt"></i> Address</h3>
+                        <p>Sto. Niño Sur Arevalo Iloilo City</p>
+                    </div>
+                    <div class="content-item">
+                        <h3><i class="fas fa-phone"></i> Contact</h3>
+                        <p>Phone: 09459758452<br>Email: victorcorvera34@gmail.com</p>
+                    </div>
+                    <div class="content-item">
+                        <h3><i class="fas fa-heart"></i> Interests</h3>
+                        <p>Cats, Green, Web Development</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="portfolio-section" id="education">
+                <button class="section-toggle-btn green" onclick="toggleSectionContent(this)">
+                    <span class="btn-text">Education</span>
+                    <span class="toggle-icon"></span>
+                </button>
+                <div class="section-content">
+                    <div class="content-item">
+                        <h3><i class="fas fa-graduation-cap"></i> Degree</h3>
+                        <p>Bachelor of Science in Information Technology</p>
+                        <p class="description">Student at ISATU. Passionate about clean code and user-friendly design.</p>
+                    </div>
+                    <div class="education-levels">
+                        <p>Primary: Sto. Niño Sur Elementary School</p>
+                        <p>Secondary: Ramon Avanceña National Highschool</p>
+                        <p>College: Iloilo Science and Technology University</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="portfolio-section" id="skills">
+                <button class="section-toggle-btn purple" onclick="toggleSectionContent(this)">
+                    <span class="btn-text">Skills</span>
+                    <span class="toggle-icon"></span>
+                </button>
+                <div class="section-content">
+                    <div class="skills-grid">
+                        <div class="skill-card" data-skill-level="intermediate">
+                            <img src="https://via.placeholder.com/40/FF5733/FFFFFF?text=PY" alt="Python Icon">
+                            <h3>Python</h3>
+                            <p>Surface-level knowledge, good for data cleaning/sorting.</p>
+                        </div>
+                        <div class="skill-card" data-skill-level="basic">
+                            <img src="https://via.placeholder.com/40/33A3FF/FFFFFF?text=HT" alt="HTML Icon">
+                            <h3>HTML</h3>
+                            <p>Basic skills, proficient in editing website structures.</p>
+                        </div>
+                        <div class="skill-card" data-skill-level="basic">
+                            <img src="https://via.placeholder.com/40/8A2BE2/FFFFFF?text=PH" alt="PHP Icon">
+                            <h3>PHP</h3>
+                            <p>Basic server-side scripting abilities.</p>
+                        </div>
+                        <div class="skill-card" data-skill-level="intermediate">
+                            <img src="https://via.placeholder.com/40/FFC300/FFFFFF?text=JA" alt="Java Icon">
+                            <h3>Java</h3>
+                            <p>Basic Java and Object-Oriented Programming skills.</p>
+                        </div>
+                    </div>
+                    <button class="action-button primary" id="exploreSkillsBtn">Explore More Skills</button>
+                    <p id="skillMessage" class="hidden">Click skill cards to highlight!</p>
+                </div>
+            </section>
+        </div>
+
+        <div class="global-actions">
+            <button class="action-button secondary" id="openAllSectionsBtn">Open All</button>
+            <button class="action-button secondary" id="closeAllSectionsBtn">Close All</button>
+            <button class="action-button tertiary" id="changeHeaderStyleBtn">Change Header Style</button>
+        </div>
+
+        <footer class="page-footer">
+            <p>Connect with me:</p>
+            <div class="social-links">
+                <a href="https://www.facebook.com/profile.php?id=100094268453657" target="_blank" aria-label="Facebook"><i class="fab fa-facebook-f"></i></a>
+                <a href="https://www.instagram.com/rtcv.cv" target="_blank" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+            </div>
+            <p>&copy; <span id="currentYear"></span> Rotciv Corvera. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- Font Awesome for icons -->
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+    <script src="elevated_example.js"></script>
+</body>
+</html>
