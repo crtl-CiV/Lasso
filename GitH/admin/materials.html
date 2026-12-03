@@ -70,10 +70,19 @@ function switchTab(status, btn) {
   renderMaterials();
 }
 
+// Open every page of the material in the same reader students use (no progress tracking).
+function viewMaterialPages(id) {
+  const m = allMaterials.find(x => x.id == id);
+  if (!m || !m.total_pages) return;
+  const pages = Array.from({ length: +m.total_pages }, (_, i) => i + 1);
+  openPageReader({ material: m, pages, track: false, preview: false, backLabel: 'Back to Materials' });
+}
+
 function materialAdminCard(m) {
   const cover = m.cover_image ? `<img src="${SUPABASE_PUBLIC_URL}${esc(m.cover_image)}" alt="" loading="lazy">` : esc(m.title);
   const statusBadge = { draft: badge('neutral', 'Draft'), published: badge('success', 'Published'), trashed: badge('danger', 'Trashed') }[m.status];
-  let actions = `<button class="btn btn-outline btn-sm" onclick='openEditModal(${JSON.stringify(m).replace(/'/g, "&#39;")})'>Edit</button>
+  let actions = `<button class="btn btn-outline btn-sm" onclick="viewMaterialPages(${m.id})" ${m.total_pages ? '' : 'disabled title="No pages uploaded yet"'}>${icon('eye', 14)} View pages</button>
+    <button class="btn btn-outline btn-sm" onclick='openEditModal(${JSON.stringify(m).replace(/'/g, "&#39;")})'>Edit</button>
     <button class="btn btn-outline btn-sm" onclick='openAddPagesModal(${m.id}, ${JSON.stringify(m.title).replace(/'/g, "&#39;")})'>Add pages</button>`;
   if (m.status === 'draft') actions += `<button class="btn btn-primary btn-sm" onclick="doAction(${m.id},'publish')">Publish</button>`;
   if (m.status === 'published') {

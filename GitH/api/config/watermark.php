@@ -11,10 +11,11 @@
 const WATERMARK_FONT = __DIR__ . '/fonts/DejaVuSans-Bold.ttf';   // DejaVu fonts: free licence, see fonts/DejaVu-LICENSE.txt
 const WATERMARK_ALPHA = 121;   // 0 = solid, 127 = clear. 121 = near-invisible; 92 was the earlier visible version
 
-/** "Juan Dela Cruz · 2023-12345-A · Dec 3, 2026" (Philippine date). */
+/** "Juan Dela Cruz · 2023-12345-A · Dec 3, 2026" (Philippine date); admins show their Admin ID. */
 function watermarkText(array $user): string {
     $date = (new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')))->format('M j, Y');
-    return trim(($user['full_name'] ?? '') . ' · ' . ($user['student_id_number'] ?? '') . ' · ' . $date);
+    $id = $user['student_id_number'] ?? ($user['admin_id'] ?? '');
+    return trim(($user['full_name'] ?? '') . ' · ' . $id . ' · ' . $date);
 }
 
 /** The page as a JPEG with the text tiled across it, or null when the image can't be read. */

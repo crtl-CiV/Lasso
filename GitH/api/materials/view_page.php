@@ -2,21 +2,27 @@
 require_once __DIR__ . '/../config/bootstrap.php';
 require_once __DIR__ . '/../config/storage.php';
 require_once __DIR__ . '/../config/watermark.php';
-$user = requireStudent();
+// Students read what they may see; admins can open every page of any material (drafts and trash included).
+$isAdmin = ($_SESSION['user']['role'] ?? '') === 'admin';
+$user = $isAdmin ? requireAdmin() : requireStudent();
 $db = getDB();
 
 $materialId = (int)($_GET['material_id'] ?? 0);
 $page = (int)($_GET['page'] ?? 0);
 if (!$materialId || !$page) respond(false, 'Invalid request.', 422);
 
-$stmt = $db->prepare("SELECT * FROM instructional_materials WHERE id = ? AND status='published'");
+$stmt = $db->prepare("SELECT * FROM instructional_materials WHERE id = ?" . ($isAdmin ? '' : " AND status='published'"));
 $stmt->execute([$materialId]);
 $m = $stmt->fetch();
 if (!$m) respond(false, 'Material not found.', 404);
 
-$stmt = $db->prepare("SELECT status FROM subscriptions WHERE student_id = ? AND material_id = ? AND status='active' AND expiry_date >= CURRENT_DATE");
-$stmt->execute([$user['id'], $materialId]);
-$subscribed = (bool)$stmt->fetch();
+if ($isAdmin) {
+    $subscribed = true;   // full access; only the page range is checked below
+} else {
+    $stmt = $db->prepare("SELECT status FROM subscriptions WHERE student_id = ? AND material_id = ? AND status='active' AND expiry_date >= CURRENT_DATE");
+    $stmt->execute([$user['id'], $materialId]);
+    $subscribed = (bool)$stmt->fetch();
+}
 
 if (!$subscribed) {
     if (!materialOpenTo($m, eligibilityBits($db, (int)$user['id']))) {
@@ -62,8 +68,8 @@ if (!$result) {
 }
 [$fileBytes, $fileMime] = $result;
 
-// Full pages carry this student's name, ID number and today's date as a faint repeated watermark,
-// so any screenshot or photo of the page shows whose account it came from.
+// Full pages carry the viewer's name, ID (student ID, or Admin ID for admins) and today's date as a
+// near-invisible repeated watermark, so any screenshot of the page shows whose account it came from.
 // (Sidebar thumbnails are too small to be worth copying, so they stay plain and shared.)
 if (!$wantThumb) {
     $marked = watermarkPage($fileBytes, watermarkText($user));
