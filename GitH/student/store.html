@@ -32,6 +32,12 @@
   </div>
 
   <div class="grid" id="grid"></div>
+
+  <section class="store-owned hidden" id="ownedSection" aria-labelledby="ownedTitle">
+    <h2 id="ownedTitle">Your materials <span class="muted" id="ownedCount"></span></h2>
+    <p>Already subscribed. Open them anytime in your Library.</p>
+    <div class="grid" id="ownedGrid"></div>
+  </section>
 </main>
 
 <script src="/assets/js/api.js"></script>
@@ -84,14 +90,27 @@ async function loadStore() {
   const programId = document.getElementById('programFilter').value;
   const r = await apiGet(`/materials/list.php?search=${encodeURIComponent(search)}&program_id=${programId}${filter === 'featured' ? '&featured=1' : ''}`);
   const grid = document.getElementById('grid');
-  if (!r.success) { grid.innerHTML = `<div class="empty-state">${esc(r.message)}</div>`; return; }
-  if (!r.materials.length) {
-    grid.innerHTML = r.current_term === 'Summer Term'
-      ? `<div class="empty-state">No semester is in session right now (Summer Term). Materials come back when the next semester starts — anything you already subscribed to stays in your Library.</div>`
-      : `<div class="empty-state">No materials found. Materials are shown only for your year level and the current semester.</div>`;
-    return;
+  const ownedSection = document.getElementById('ownedSection');
+  if (!r.success) { grid.innerHTML = `<div class="empty-state">${esc(r.message)}</div>`; ownedSection.classList.add('hidden'); return; }
+
+  // Bought (subscribed) materials get their own section below the store list.
+  const available = r.materials.filter(m => !m.is_subscribed);
+  const owned = r.materials.filter(m => m.is_subscribed);
+  const searching = search !== '' || programId !== '0' || filter !== 'all';
+
+  if (available.length) {
+    grid.innerHTML = available.map(materialCard).join('');
+  } else if (r.current_term === 'Summer Term' && !r.materials.length) {
+    grid.innerHTML = `<div class="empty-state">No semester is in session right now (Summer Term). Materials come back when the next semester starts — anything you already subscribed to stays in your Library.</div>`;
+  } else if (searching) {
+    grid.innerHTML = `<div class="empty-state">No materials match your search or filter.</div>`;
+  } else {
+    grid.innerHTML = `<div class="empty-state">There are no longer any materials available.</div>`;
   }
-  grid.innerHTML = r.materials.map(materialCard).join('');
+
+  ownedSection.classList.toggle('hidden', owned.length === 0);
+  document.getElementById('ownedCount').textContent = owned.length ? `(${owned.length})` : '';
+  document.getElementById('ownedGrid').innerHTML = owned.map(materialCard).join('');
 }
 
 document.getElementById('chips').addEventListener('click', (e) => {

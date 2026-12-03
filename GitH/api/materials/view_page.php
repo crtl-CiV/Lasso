@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/bootstrap.php';
 require_once __DIR__ . '/../config/storage.php';
+require_once __DIR__ . '/../config/watermark.php';
 $user = requireStudent();
 $db = getDB();
 
@@ -60,6 +61,15 @@ if (!$result) {
     exit;
 }
 [$fileBytes, $fileMime] = $result;
+
+// Full pages carry this student's name, ID number and today's date as a faint repeated watermark,
+// so any screenshot or photo of the page shows whose account it came from.
+// (Sidebar thumbnails are too small to be worth copying, so they stay plain and shared.)
+if (!$wantThumb) {
+    $marked = watermarkPage($fileBytes, watermarkText($user));
+    if ($marked !== null) { $fileBytes = $marked; $fileMime = 'image/jpeg'; }
+    else error_log('[watermark] could not stamp material ' . $materialId . ' page ' . $page);
+}
 
 // Reading progress is recorded separately (mark_read.php), after a page has been on screen for ~2 seconds.
 

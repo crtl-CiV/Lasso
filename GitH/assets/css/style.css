@@ -169,7 +169,7 @@ td { padding: 14px 16px; border-top: 1px solid var(--slate-200); vertical-align:
 .chip.active { background: var(--indigo-600); border-color: var(--indigo-600); color: #fff; }
 
 /* ---------- student shell (top navigation) ---------- */
-.topnav { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; height: 69px; padding: 0 48px; background: var(--surface); border-bottom: 1px solid var(--slate-200); }
+.topnav { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; height: 69px; padding: 0 48px; background: var(--surface); border-bottom: 2px solid var(--slate-300); }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; color: var(--slate-900); text-decoration: none; letter-spacing: -.3px; }
 .brand-logo { width: 34px; height: 34px; border-radius: 9px; display: block; flex-shrink: 0; }
 .brand-mark { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 9px; background: var(--indigo-600); color: #fff; font-size: 18px; font-weight: 700; }
@@ -178,7 +178,7 @@ td { padding: 14px 16px; border-top: 1px solid var(--slate-200); vertical-align:
 .navlink:hover { background: var(--slate-100); }
 .navlink.active { background: var(--indigo-50); color: var(--indigo-700); font-weight: 600; }
 .nav-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-full); background: var(--amber-500); color: var(--on-accent); font-size: 11px; font-weight: 700; }
-.topnav-right { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.topnav-right { margin-left: auto; display: flex; align-items: center; gap: 4px; padding-left: 12px; border-left: 2px solid var(--slate-300); }
 .topnav-right .lbl { display: none; }
 .topnav-right .iconbtn.active { background: var(--indigo-50); color: var(--indigo-700); }
 .nav-toggle { display: none; }
@@ -188,11 +188,11 @@ td { padding: 14px 16px; border-top: 1px solid var(--slate-200); vertical-align:
 /* ---------- admin shell (sidebar) ---------- */
 .admin { display: flex; min-height: 100vh; }
 .sidebar { width: 248px; flex: none; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 6px; padding: 24px 16px; background: var(--surface); border-right: 1px solid var(--slate-200); }
-.sidebar .brand { padding: 0 8px 20px; }
+.sidebar .brand { padding: 0 8px 20px; margin-bottom: 10px; border-bottom: 2px solid var(--slate-300); }   /* clear line under the logo */
 .sidebar .navlink { height: 42px; width: 100%; }
-.sidebar-foot { margin-top: auto; font-size: 12px; color: var(--slate-500); padding: 0 12px; }
+.sidebar-foot { margin-top: auto; font-size: 12px; color: var(--slate-500); padding: 16px 12px 0; border-top: 2px solid var(--slate-300); }   /* clear line above the footer */
 .admin-main { flex: 1; min-width: 0; padding: 24px 40px 56px; }
-.admin-top { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 18px; }
+.admin-top { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 2px solid var(--slate-300); }   /* clear line under the account / log-out row */
 .account { display: inline-flex; align-items: center; gap: 10px; padding: 5px 12px 5px 6px; border: 1px solid var(--slate-200); border-radius: var(--r-full); background: var(--surface); font-weight: 500; }
 .account .avatar { width: 30px; height: 30px; font-size: 12px; }
 .scrim { display: none; }
@@ -376,6 +376,8 @@ body.reg { background: var(--slate-50); }
   .topnav .topnav-right { order: 3; }
   .topnav-links, .topnav-right { display: none; width: 100%; }
   .topnav.nav-open .topnav-links, .topnav.nav-open .topnav-right { display: flex; flex-direction: column; align-items: stretch; margin: 6px 0 0; gap: 2px; }
+  .topnav.nav-open .topnav-links { border-top: 2px solid var(--slate-300); padding-top: 8px; }
+  .topnav.nav-open .topnav-right { border-left: 0; padding-left: 0; border-top: 2px solid var(--slate-300); padding-top: 8px; }
   .topnav.nav-open .topnav-right .iconbtn { width: 100%; justify-content: flex-start; gap: 10px; padding: 0 14px; height: 38px; border-radius: var(--r-md); }
   .topnav.nav-open .topnav-right .lbl { display: inline; font: 500 14px 'Inter', sans-serif; }
   .page { padding: 24px 16px 48px; }
@@ -429,3 +431,8 @@ body.reg { background: var(--slate-50); }
 .ms-all { border-bottom: 1px solid var(--slate-200); border-radius: 6px 6px 0 0; margin-bottom: 4px !important; }
 .ms-group-head { font-size: 11px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; color: var(--slate-500); padding: 8px 8px 2px; }
 .ms-empty { padding: 4px 8px 8px; }
+
+/* ---------- store: materials already subscribed, in their own section ---------- */
+.store-owned { margin-top: 40px; padding-top: 24px; border-top: 2px solid var(--slate-300); }
+.store-owned h2 { margin: 0 0 4px; font-size: 20px; }
+.store-owned > p { margin: 0 0 20px; color: var(--slate-500); font-size: 14px; }

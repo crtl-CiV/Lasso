@@ -5,13 +5,14 @@
 FROM php:8.3-apache
 
 # libpq-dev provides the PostgreSQL headers pdo_pgsql needs to compile
-# libpng/libjpeg/libwebp let PHP's GD library shrink page images into reader thumbnails
+# libpng/libjpeg/libwebp let PHP's GD library shrink page images into reader thumbnails;
+# libfreetype lets it draw the smooth watermark text on reading pages
 RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev \
-        libpng-dev libjpeg62-turbo-dev libwebp-dev \
+        libpng-dev libjpeg62-turbo-dev libwebp-dev libfreetype-dev \
     && rm -rf /var/lib/apt/lists/*
 
 # pdo_pgsql lets PHP's PDO talk to Supabase's PostgreSQL database; gd makes thumbnails
-RUN docker-php-ext-configure gd --with-jpeg --with-webp \
+RUN docker-php-ext-configure gd --with-jpeg --with-webp --with-freetype \
     && docker-php-ext-install pdo pdo_pgsql pgsql gd
 
 RUN a2enmod rewrite
