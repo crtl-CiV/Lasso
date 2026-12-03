@@ -2,12 +2,14 @@
 // =========================================================
 // LASSO — reading-page watermark
 // Every full page a student opens is stamped, on the server, with that student's
-// name, ID number and the date, as faint diagonal text repeated over the whole page.
-// A screenshot or phone photo of the page then shows whose account it came from.
-// Being part of the image itself, it can't be removed with browser tricks.
+// name, ID number and the date, as diagonal text repeated over the whole page.
+// The text is kept almost invisible while reading (about 4% grey). An admin brings it
+// back from a leaked screenshot with "Check a screenshot" on the dashboard, which
+// stretches the near-white shades. Being part of the image, browser tricks can't remove it.
 // =========================================================
 
 const WATERMARK_FONT = __DIR__ . '/fonts/DejaVuSans-Bold.ttf';   // DejaVu fonts: free licence, see fonts/DejaVu-LICENSE.txt
+const WATERMARK_ALPHA = 121;   // 0 = solid, 127 = clear. 121 = near-invisible; 92 was the earlier visible version
 
 /** "Juan Dela Cruz · 2023-12345-A · Dec 3, 2026" (Philippine date). */
 function watermarkText(array $user): string {
@@ -44,7 +46,7 @@ function watermarkLines($page, string $text, int $size): void {
     $len = abs($box[2] - $box[0]) + $size * 3;          // one copy plus a gap, along the line
     $gap = $size * 5;                                    // distance between lines
     $a = deg2rad(30); $cos = cos($a); $sin = sin($a);
-    $ink = imagecolorallocatealpha($page, 70, 70, 70, 92);   // faint grey (alpha 0 = solid, 127 = clear)
+    $ink = imagecolorallocatealpha($page, 70, 70, 70, WATERMARK_ALPHA);
     imagealphablending($page, true);
     $n = (int)ceil(($w + $h) / min($len, $gap)) + 2;
     for ($j = -$n; $j <= $n; $j++) {
@@ -89,7 +91,7 @@ function watermarkStamp(string $text, int $size) {
     imagealphablending($img, false); imagesavealpha($img, true);
     imagefill($img, 0, 0, imagecolorallocatealpha($img, 255, 255, 255, 127));
     imagealphablending($img, true);
-    $ink = imagecolorallocatealpha($img, 70, 70, 70, 92);   // faint grey (alpha 0 = solid, 127 = clear)
+    $ink = imagecolorallocatealpha($img, 70, 70, 70, WATERMARK_ALPHA);
     if ($useTtf) {
         imagettftext($img, $size, 0, 4 - min($box[0], $box[6]), 4 - min($box[5], $box[7]), $ink, WATERMARK_FONT, $text);
     } else {

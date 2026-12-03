@@ -153,7 +153,7 @@ function openPageReader(opts) {
       <div class="title">${esc(m.title)}${opts.preview ? ' <span class="badge badge-warning">Preview</span>' : ''}</div>
       <div class="muted small" id="rdPos"></div>
       ${opts.track ? '<div class="muted small" id="rdPct"></div>' : ''}
-      <span class="protected-note small">${icon('lock', 14)} Protected · download and print disabled</span>
+      <span class="protected-note small">${icon('lock', 14)} Protected · copying, download and print disabled</span>
     </div>
     <div class="reader-body">
       <nav class="reader-thumbs" aria-label="Pages">

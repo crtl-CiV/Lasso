@@ -19,7 +19,10 @@
         <h1 class="page-title">Dashboard</h1>
         <p class="page-sub" id="termLine">Subscriptions, revenue and receipts at a glance.</p>
       </div>
-      <a class="btn btn-outline" href="/admin/sales.html">Review receipts</a>
+      <div class="row-gap">
+        <button class="btn btn-outline" type="button" onclick="openRevealTool()">Check a screenshot</button>
+        <a class="btn btn-outline" href="/admin/sales.html">Review receipts</a>
+      </div>
     </div>
 
     <div class="stats" id="stats"></div>
@@ -58,6 +61,43 @@
 <script src="/assets/js/api.js"></script>
 <script src="/assets/js/ui.js"></script>
 <script>
+// ---------- Check a screenshot: bring back the near-invisible watermark ----------
+// Runs only in this browser; the image is never uploaded.
+let revealImg = null;
+function openRevealTool() {
+  revealImg = null;
+  openModal(`${modalHead('Check a screenshot', 'Find whose account a leaked page came from. The image stays on this computer.')}
+    <label for="revealFile">Screenshot or photo of a material page</label>
+    <input type="file" id="revealFile" accept="image/*" onchange="loadRevealImage(this.files[0])">
+    <label for="revealStrength" style="margin-top:14px;">Reveal strength <span class="muted" id="revealVal">17</span></label>
+    <input type="range" id="revealStrength" min="6" max="48" value="17" oninput="document.getElementById('revealVal').textContent = this.value; drawReveal()" style="padding:0;">
+    <p class="muted small" style="margin:8px 0 0;">Look for repeated diagonal text: <b>name · student ID · date</b>. If it is faint, move the slider.</p>
+    <div class="reveal-out hidden" id="revealOut"><canvas id="revealCanvas"></canvas></div>`, { wide: 900 });
+}
+function loadRevealImage(file) {
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => { revealImg = img; drawReveal(); URL.revokeObjectURL(img.src); };
+  img.onerror = () => toast('That file could not be read as an image.', 'error');
+  img.src = URL.createObjectURL(file);
+}
+function drawReveal() {
+  if (!revealImg) return;
+  const cv = document.getElementById('revealCanvas'), ctx = cv.getContext('2d', { willReadFrequently: true });
+  const scale = Math.min(1, 2000 / Math.max(revealImg.width, revealImg.height));
+  cv.width = Math.round(revealImg.width * scale); cv.height = Math.round(revealImg.height * scale);
+  ctx.drawImage(revealImg, 0, 0, cv.width, cv.height);
+  const data = ctx.getImageData(0, 0, cv.width, cv.height), px = data.data;
+  const lo = 255 - +document.getElementById('revealStrength').value;   // shades lighter than this get stretched to full black-to-white
+  for (let i = 0; i < px.length; i += 4) {
+    const l = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+    const v = l < lo - 40 ? 0 : Math.max(0, Math.min(255, (l - lo) * 255 / (255 - lo)));
+    px[i] = px[i + 1] = px[i + 2] = v;
+  }
+  ctx.putImageData(data, 0, 0);
+  document.getElementById('revealOut').classList.remove('hidden');
+}
+
 async function init() {
   const user = await requireAuth('admin');
   renderAdminShell('dashboard', user);

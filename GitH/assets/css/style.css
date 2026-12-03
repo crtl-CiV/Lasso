@@ -436,3 +436,11 @@ body.reg { background: var(--slate-50); }
 .store-owned { margin-top: 40px; padding-top: 24px; border-top: 2px solid var(--slate-300); }
 .store-owned h2 { margin: 0 0 4px; font-size: 20px; }
 .store-owned > p { margin: 0 0 20px; color: var(--slate-500); font-size: 14px; }
+
+/* ---------- reader: nothing to select, long-press save or print ---------- */
+.reader, .reader * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+@media print { .reader { display: none !important; } }
+
+/* ---------- admin: check a screenshot ---------- */
+.reveal-out { margin-top: 16px; max-height: 60vh; overflow: auto; border: 1px solid var(--slate-200); border-radius: var(--r-lg); background: #fff; }
+.reveal-out canvas { display: block; max-width: 100%; height: auto; }

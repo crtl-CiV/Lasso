@@ -198,12 +198,19 @@ document.addEventListener('contextmenu', (e) => {
   if (e.target.closest('.protected')) e.preventDefault();
 });
 document.addEventListener('keydown', (e) => {
-  // Block common screenshot / dev-tools / save shortcuts while a viewer is open
+  // Block common copy / save / print / dev-tools shortcuts while a viewer is open
   if (document.querySelector('.protected') && (
     e.key === 'PrintScreen' ||
-    (e.ctrlKey && ['s', 'p', 'u'].includes(e.key.toLowerCase())) ||
+    ((e.ctrlKey || e.metaKey) && ['s', 'p', 'u', 'c', 'x', 'a'].includes(e.key.toLowerCase())) ||
     (e.key === 'F12')
   )) {
     e.preventDefault();
   }
 });
+// No copying, cutting, selecting or dragging anything out of an open reader
+['copy', 'cut'].forEach(type => document.addEventListener(type, (e) => {
+  if (document.getElementById('pageReader')) { e.preventDefault(); if (e.clipboardData) e.clipboardData.setData('text/plain', ''); }
+}));
+['selectstart', 'dragstart'].forEach(type => document.addEventListener(type, (e) => {
+  if (e.target.closest && e.target.closest('#pageReader')) e.preventDefault();
+}));
