@@ -14,7 +14,7 @@
   <div class="page-head">
     <div>
       <h1 class="page-title">Profile</h1>
-      <p class="page-sub">Your account details, year level and password.</p>
+      <p class="page-sub">Your account details, year level, student status and password.</p>
     </div>
   </div>
 
@@ -28,6 +28,7 @@
       <div><div class="k">College</div><div class="v" id="pDept">—</div></div>
       <div><div class="k">Program</div><div class="v" id="pCourse">—</div></div>
       <div><div class="k">Year level</div><div class="v" id="pYear">—</div></div>
+      <div><div class="k">Student status</div><div class="v" id="pStatus">—</div></div>
       <div><div class="k">Section</div><div class="v" id="pSection">—</div></div>
     </div>
   </div>
@@ -45,17 +46,30 @@
   </div>
 
   <div class="card">
-    <h2>Year level</h2>
-    <p class="muted" style="margin:4px 0 12px;">Your year level decides which materials you can see. To change it, submit photos of the front and back of your ID, validated for the new year level. An administrator will review them.</p>
+    <h2>Profile change request</h2>
+    <p class="muted" style="margin:4px 0 12px;">Your year level and student status decide which materials you can see. <b>Regular</b> students see materials for their year level; <b>Irregular</b> students see every year level of their program. To change either one, send proof and an administrator will review it.</p>
     <div id="yrStatus"></div>
     <div id="yrAlert"></div>
-    <form id="yrForm">
-      <label for="yr_requested">Request year level</label>
-      <select id="yr_requested" required>
-        <option value="">Select year level</option>
-        <option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option><option>5th Year</option>
-      </select>
-      <div class="form-row" style="margin-top:14px;">
+    <form id="yrForm" novalidate>
+      <div class="form-row">
+        <div><label for="yr_requested">Year level</label>
+          <select id="yr_requested">
+            <option value="">Keep my year level</option>
+            <option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option><option>5th Year</option>
+          </select></div>
+        <div><label for="st_requested">Student status</label>
+          <select id="st_requested">
+            <option value="">Keep my status</option>
+            <option>Regular</option><option>Irregular</option>
+          </select></div>
+      </div>
+      <label style="margin-top:14px;">Proof</label>
+      <div class="tabs" id="proofTabs" role="radiogroup" aria-label="Proof">
+        <button type="button" class="active" data-proof="id" role="radio" aria-checked="true">Student ID</button>
+        <button type="button" data-proof="cor" role="radio" aria-checked="false">COR</button>
+      </div>
+      <p class="field-hint" id="proofHint"></p>
+      <div class="form-row" style="margin-top:10px;">
         <div id="dzYrFront"></div>
         <div id="dzYrBack"></div>
       </div>
@@ -80,8 +94,21 @@
 <script src="/assets/js/api.js"></script>
 <script src="/assets/js/ui.js"></script>
 <script>
-document.getElementById('dzYrFront').innerHTML = dropzoneHtml('id_photo', 'ID photo — front', 'Click to choose or drag a file here');
-document.getElementById('dzYrBack').innerHTML = dropzoneHtml('id_photo_back', 'ID photo — back', 'Click to choose or drag a file here');
+let proof = 'id';
+const PROOF = {
+  id:  { hint: 'Photos of the front and back of your ID, validated for the current term.', front: 'ID photo — front', back: 'ID photo — back' },
+  cor: { hint: 'A clear photo of your Certificate of Registration (COR) for the current term. Add a second page if it has one.', front: 'COR photo', back: 'COR page 2 (optional)' },
+};
+function setProof(kind) {
+  proof = kind;
+  document.querySelectorAll('#proofTabs button').forEach(b => { const on = b.dataset.proof === kind; b.classList.toggle('active', on); b.setAttribute('aria-checked', on); });
+  document.getElementById('proofHint').textContent = PROOF[kind].hint;
+  document.getElementById('dzYrFront').innerHTML = dropzoneHtml('id_photo', PROOF[kind].front, 'Click to choose or drag a file here');
+  document.getElementById('dzYrBack').innerHTML = dropzoneHtml('id_photo_back', PROOF[kind].back, 'Click to choose or drag a file here', 'image/*', kind === 'id');
+  bindDropzones(document.getElementById('yrForm'));
+}
+document.getElementById('proofTabs').addEventListener('click', e => { const b = e.target.closest('button[data-proof]'); if (b) setProof(b.dataset.proof); });
+setProof('id');
 bindDropzones();
 
 async function init() {
@@ -110,17 +137,19 @@ async function loadYearStatus() {
   const r = await apiGet('/auth/year_request_status.php');
   if (!r.success) return;
   document.getElementById('pYear').textContent = r.current_year_level;
+  document.getElementById('pStatus').textContent = r.current_status;
   const q = r.latest_request;
   const box = document.getElementById('yrStatus'), form = document.getElementById('yrForm');
   form.style.display = 'block'; box.innerHTML = '';
   if (!q) return;
+  const what = [q.requested_year_level ? `year level to <b>${esc(q.requested_year_level)}</b>` : '', q.requested_status ? `status to <b>${esc(q.requested_status)}</b>` : ''].filter(Boolean).join(' and ');
   if (q.status === 'pending') {
-    box.innerHTML = `<div class="alert alert-info">Your request to move to <b>${esc(q.requested_year_level)}</b> is waiting for administrator review.</div>`;
+    box.innerHTML = `<div class="alert alert-info">Your request to change your ${what} is waiting for administrator review.</div>`;
     form.style.display = 'none';
   } else if (q.status === 'rejected') {
-    box.innerHTML = `<div class="alert alert-error">Your last request (${esc(q.requested_year_level)}) was rejected${q.review_note ? ': ' + esc(q.review_note) : '.'} You can submit a new one below.</div>`;
+    box.innerHTML = `<div class="alert alert-error">Your last request (${what}) was rejected${q.review_note ? ': ' + esc(q.review_note) : '.'} You can submit a new one below.</div>`;
   } else {
-    box.innerHTML = `<div class="alert alert-success">Your last request (${esc(q.requested_year_level)}) was approved.</div>`;
+    box.innerHTML = `<div class="alert alert-success">Your last request (${what}) was approved.</div>`;
   }
 }
 
@@ -144,8 +173,15 @@ document.getElementById('yrForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const box = document.getElementById('yrAlert');
   const fd = new FormData();
-  fd.append('requested_year_level', document.getElementById('yr_requested').value);
+  const yr = document.getElementById('yr_requested').value, st = document.getElementById('st_requested').value;
+  if (!yr && !st) { box.innerHTML = '<div class="alert alert-error">Choose a new year level, a new student status, or both.</div>'; return; }
+  fd.append('requested_year_level', yr);
+  fd.append('requested_status', st);
+  fd.append('proof_type', proof);
   const front = document.querySelector('input[name="id_photo"]').files[0], back = document.querySelector('input[name="id_photo_back"]').files[0];
+  if (!front) { box.innerHTML = `<div class="alert alert-error">Attach a photo of ${proof === 'cor' ? 'your COR' : 'the front of your ID'}.</div>`; return; }
+  if (proof === 'id' && !back) { box.innerHTML = '<div class="alert alert-error">Attach a photo of the back of your ID.</div>'; return; }
+  box.innerHTML = '';
   if (front) fd.append('id_photo', front);
   if (back) fd.append('id_photo_back', back);
   const btn = document.getElementById('yrSubmit');
@@ -154,7 +190,7 @@ document.getElementById('yrForm').addEventListener('submit', async (e) => {
   const r = await res.json();
   btn.disabled = false; btn.textContent = 'Submit request';
   box.innerHTML = `<div class="alert ${r.success ? 'alert-success' : 'alert-error'}">${esc(r.message)}</div>`;
-  if (r.success) { e.target.reset(); resetDropzones(document.getElementById('yrForm')); loadYearStatus(); }
+  if (r.success) { e.target.reset(); setProof('id'); loadYearStatus(); }
 });
 
 document.getElementById('pwForm').addEventListener('submit', async (e) => {

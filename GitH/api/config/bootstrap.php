@@ -171,14 +171,19 @@ function currentSemesterInt(?int $ts = null): int {
     return $sem === '1st Semester' ? 1 : ($sem === '2nd Semester' ? 2 : 3);
 }
 
-/** Who is asking: this student's year level and the semester happening right now, as single bits. */
+/** Who is asking: this student's year level and the term happening right now, as bits.
+ *  An Irregular student takes subjects from several year levels, so they get every year bit (31). */
 function eligibilityBits(PDO $db, int $studentId): array {
     $y = studentYearInt($db, $studentId);
     $s = currentSemesterInt();
-    $st = $db->prepare('SELECT program_id FROM students WHERE id = ?');
+    $st = $db->prepare('SELECT program_id, student_status FROM students WHERE id = ?');
     $st->execute([$studentId]);
-    return ['ybit' => $y ? (1 << ($y - 1)) : 0, 'sbit' => $s ? (1 << ($s - 1)) : 0, 'pid' => (int)$st->fetchColumn()];
+    $row = $st->fetch() ?: ['program_id' => 0, 'student_status' => 'Regular'];
+    $ybit = $row['student_status'] === 'Irregular' ? 31 : ($y ? (1 << ($y - 1)) : 0);
+    return ['ybit' => $ybit, 'sbit' => $s ? (1 << ($s - 1)) : 0, 'pid' => (int)$row['program_id']];
 }
+
+const STUDENT_STATUSES = ['Regular', 'Irregular'];
 
 /** True when the material is tagged for this student's year, the current semester AND their course. */
 function materialOpenTo(array $m, array $bits): bool {
@@ -196,7 +201,7 @@ function courseOpenSql(string $param): string {
 }
 
 /** SQL column: JSON list of the course names a material is open to ([] = every course). */
-const COURSES_JSON_SQL = "(SELECT COALESCE(json_agg(json_build_object('id', cp.id, 'name', cp.name) ORDER BY cp.name), '[]'::json)
+const COURSES_JSON_SQL = "(SELECT COALESCE(json_agg(json_build_object('id', cp.id, 'name', cp.name, 'department_id', cp.department_id) ORDER BY cp.name), '[]'::json)
                            FROM material_programs mp JOIN college_programs cp ON cp.id = mp.program_id WHERE mp.material_id = m.id)";
 
 /** Reads the course choice sent by the admin form: 'all' (or nothing) = every course, else a list of course ids. */
@@ -243,4 +248,26 @@ function billingAmendments(PDO $db, int $billingId): array {
     $rows = $st->fetchAll();
     foreach ($rows as &$r) { $r['added'] = json_decode($r['added'], true) ?: []; $r['removed'] = json_decode($r['removed'], true) ?: []; }
     return $rows;
+}
+
+
+/** Subject title from the admin form: trimmed, single-spaced, max 120 chars; null when blank.
+ *  If the same title already exists with other capitalisation, the existing spelling is reused
+ *  so the Store doesn't split one subject into two groups. */
+function cleanSubjectTitle(PDO $db, $raw): ?string {
+    $t = preg_replace('/\s+/u', ' ', trim((string)$raw));
+    if ($t === '') return null;
+    if (mb_strlen($t) > 120) respond(false, 'Keep the subject title under 120 characters.', 422);
+    $st = $db->prepare("SELECT subject_title FROM instructional_materials WHERE LOWER(subject_title) = LOWER(?) LIMIT 1");
+    $st->execute([$t]);
+    return $st->fetchColumn() ?: $t;
+}
+
+
+/** "year level to 3rd Year and status to Irregular" — what a profile change request asks for. */
+function profileChangeText(array $req): string {
+    $parts = [];
+    if (!empty($req['requested_year_level'])) $parts[] = 'year level to ' . $req['requested_year_level'];
+    if (!empty($req['requested_status']))     $parts[] = 'student status to ' . $req['requested_status'];
+    return implode(' and ', $parts);
 }

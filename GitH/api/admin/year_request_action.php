@@ -20,7 +20,8 @@ if ($req['status'] !== 'pending') respond(false, 'This request was already revie
 try {
     $db->beginTransaction();
     if ($action === 'approve') {
-        $db->prepare("UPDATE students SET year_level = ? WHERE id = ?")->execute([$req['requested_year_level'], $req['student_id']]);
+        if ($req['requested_year_level']) $db->prepare("UPDATE students SET year_level = ? WHERE id = ?")->execute([$req['requested_year_level'], $req['student_id']]);
+        if ($req['requested_status'])     $db->prepare("UPDATE students SET student_status = ? WHERE id = ?")->execute([$req['requested_status'], $req['student_id']]);
     }
     $db->prepare("UPDATE year_level_requests SET status = ?, review_note = ?, reviewed_by = ?, reviewed_at = NOW() WHERE id = ?")
        ->execute([$action === 'approve' ? 'approved' : 'rejected', $note ?: null, $admin['id'], $id]);
@@ -34,6 +35,6 @@ $st = $db->prepare("SELECT full_name, university_email FROM students WHERE id = 
 $st->execute([$req['student_id']]);
 $mailed = false;
 if ($stu = $st->fetch()) {
-    $mailed = emailYearRequestResult($stu['university_email'], $stu['full_name'], $action === 'approve', $req['requested_year_level'], $note);
+    $mailed = emailProfileRequestResult($stu['university_email'], $stu['full_name'], $action === 'approve', profileChangeText($req), $note);
 }
-respond(true, ['message' => ($action === 'approve' ? 'Year level updated.' : 'Request rejected.') . ($mailed ? ' The student was notified by email.' : ' (The email notification could not be sent.)'), 'email_sent' => $mailed]);
+respond(true, ['message' => ($action === 'approve' ? 'Student profile updated.' : 'Request rejected.') . ($mailed ? ' The student was notified by email.' : ' (The email notification could not be sent.)'), 'email_sent' => $mailed]);

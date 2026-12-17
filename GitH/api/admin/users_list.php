@@ -9,7 +9,7 @@ if ($type === 'admins') {
     respond(true, ['admins' => $rows]);
 }
 
-$rows = $db->query("SELECT s.id, s.student_id_number, s.university_email, s.full_name, s.year_level, s.section, s.status, s.created_at,
+$rows = $db->query("SELECT s.id, s.student_id_number, s.university_email, s.full_name, s.year_level, s.student_status, s.section, s.status, s.created_at,
                             d.name AS department_name, p.name AS program_name,
                             (SELECT COUNT(*) FROM subscriptions sub WHERE sub.student_id = s.id AND sub.status='active' AND sub.expiry_date >= CURRENT_DATE) AS active_subscriptions
                      FROM students s

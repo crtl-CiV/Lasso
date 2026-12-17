@@ -17,7 +17,7 @@
     <div class="page-head">
       <div>
         <h1 class="page-title">Users</h1>
-        <p class="page-sub">Manage student and administrator accounts, and review year-level requests.</p>
+        <p class="page-sub">Manage student and administrator accounts, and review profile change requests.</p>
       </div>
       <button class="btn btn-primary" onclick="openNewAdminModal()"><span id="plusIcon"></span> Register admin</button>
     </div>
@@ -26,7 +26,7 @@
       <div class="tabs" id="tabs">
         <button class="active" data-tab="students">Students<span class="count" id="cStudents"></span></button>
         <button data-tab="admins">Administrators<span class="count" id="cAdmins"></span></button>
-        <button data-tab="requests">Year-level requests<span class="count" id="cRequests"></span></button>
+        <button data-tab="requests">Profile requests<span class="count" id="cRequests"></span></button>
       </div>
       <div class="search" style="margin-left:auto; max-width:320px;" id="searchBox">
         <span id="searchIcon"></span>
@@ -93,7 +93,7 @@ function renderStudents(table, list) {
         <td><div class="person"><span class="avatar">${esc(initials(s.full_name))}</span><div class="stack"><span class="name">${esc(s.full_name)}</span><span class="muted small">${esc(s.university_email)}</span></div></div></td>
         <td>${esc(s.student_id_number)}</td>
         <td>${esc(s.program_name || '—')}</td>
-        <td>${esc(s.year_level)} · ${esc(s.section)}</td>
+        <td>${esc(s.year_level)} · ${esc(s.section)}${s.student_status === 'Irregular' ? ' ' + badge('warning', 'Irregular') : ''}</td>
         <td>${badge(s.status === 'active' ? 'success' : 'danger', s.status === 'active' ? 'Active' : 'Trashed')}</td>
         <td class="text-right" style="white-space:nowrap;">
           <button class="btn btn-outline btn-sm" onclick="viewSubscriptions(${s.id})">${icon('library', 14)} Subscriptions <span class="muted">(${s.active_subscriptions})</span></button>
@@ -123,39 +123,47 @@ function renderAdmins(table, list) {
       </tr>`).join('') || '<tr><td colspan="5" class="muted">No administrators found.</td></tr>'}</tbody>`;
 }
 
-/* ---------------- year-level requests ---------------- */
+/* ---------------- profile change requests (year level and/or student status) ---------------- */
+function changeHtml(q) {
+  const parts = [];
+  if (q.requested_year_level) parts.push(`${esc(q.current_year_level)} &rarr; <b>${esc(q.requested_year_level)}</b>`);
+  if (q.requested_status) parts.push(`${esc(q.current_status || 'Regular')} &rarr; <b>${esc(q.requested_status)}</b>`);
+  return parts.join('<br>');
+}
 function renderRequests(table) {
   const kind = { pending: 'neutral', approved: 'success', rejected: 'danger' };
-  table.innerHTML = `<thead><tr><th>Student</th><th>Change</th><th>Submitted</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+  table.innerHTML = `<thead><tr><th>Student</th><th>Change</th><th>Proof</th><th>Submitted</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
     <tbody>${requests.map(q => `
       <tr>
         <td><div class="person"><span class="avatar">${esc(initials(q.full_name))}</span><div class="stack"><span class="name">${esc(q.full_name)}</span><span class="muted small">${esc(q.student_id_number)}</span></div></div></td>
-        <td>${esc(q.current_year_level)} &rarr; <b>${esc(q.requested_year_level)}</b></td>
+        <td>${changeHtml(q)}</td>
+        <td>${q.proof_type === 'cor' ? 'COR' : 'Student ID'}</td>
         <td>${fmtDate(q.created_at)}</td>
         <td>${badge(kind[q.status], q.status[0].toUpperCase() + q.status.slice(1))}
             ${q.status !== 'pending' ? `<div class="muted small">by ${esc(q.reviewed_by_name || '—')}${q.review_note ? ' — ' + esc(q.review_note) : ''}</div>` : ''}</td>
         <td class="text-right" style="white-space:nowrap;">
-          <button class="btn btn-outline btn-sm" onclick='viewProof(${q.id}, ${q.has_back ? 'true' : 'false'}, ${JSON.stringify(q.full_name).replace(/'/g, "&#39;")})'>${icon('eye', 14)} View ID</button>
+          <button class="btn btn-outline btn-sm" onclick='viewProof(${q.id}, ${q.has_back ? 'true' : 'false'}, ${JSON.stringify(q.full_name).replace(/'/g, "&#39;")}, "${q.proof_type === 'cor' ? 'cor' : 'id'}")'>${icon('eye', 14)} View proof</button>
           ${q.status === 'pending' ? `
             <button class="btn btn-primary btn-sm" onclick="decideRequest(${q.id}, 'approve')">Approve</button>
             <button class="btn btn-danger btn-sm" onclick="decideRequest(${q.id}, 'reject')">Reject</button>` : ''}
         </td>
-      </tr>`).join('') || '<tr><td colspan="5" class="muted">No year-level requests yet.</td></tr>'}</tbody>`;
+      </tr>`).join('') || '<tr><td colspan="6" class="muted">No profile change requests yet.</td></tr>'}</tbody>`;
 }
 
-function viewProof(id, hasBack, name) {
+function viewProof(id, hasBack, name, kind = 'id') {
+  const labels = kind === 'cor' ? ['COR', 'COR page 2'] : ['Front', 'Back'];
   const img = (side, label) => `<div><div style="font-size:11px; font-weight:600; letter-spacing:.5px; text-transform:uppercase; color:var(--slate-500); margin-bottom:6px;">${label}</div>
     <img src="/api/admin/year_request_photo.php?id=${id}&side=${side}" alt="ID ${label}" style="width:100%; border-radius:12px; border:1px solid var(--slate-200);"></div>`;
   openModal(`
-    ${modalHead('ID photos', esc(name))}
-    <div class="${hasBack ? 'form-row' : ''}">${img('front', 'Front')}${hasBack ? img('back', 'Back') : '<p class="muted" style="margin-top:8px;">This older request has only the front photo.</p>'}</div>
+    ${modalHead(kind === 'cor' ? 'Certificate of Registration' : 'ID photos', esc(name))}
+    <div class="${hasBack ? 'form-row' : ''}">${img('front', labels[0])}${hasBack ? img('back', labels[1]) : (kind === 'cor' ? '' : '<p class="muted" style="margin-top:8px;">This older request has only the front photo.</p>')}</div>
     <button class="btn btn-outline btn-block" style="margin-top:16px;" onclick="closeModal()">Close</button>`, { wide: hasBack ? 820 : 600 });
 }
 
 async function decideRequest(id, action) {
   let note = '';
   if (action === 'reject') { note = prompt('Reason for rejecting (shown to the student):'); if (note === null) return; }
-  else if (!confirm("Approve this request and update the student's year level?")) return;
+  else if (!confirm("Approve this request and update the student's profile?")) return;
   const r = await apiPost('/admin/year_request_action.php', { id, action, note });
   if (r.success) { toast(r.message, 'success'); loadAll(); } else toast(r.message, 'error');
 }

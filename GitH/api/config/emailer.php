@@ -146,16 +146,17 @@ function emailBillingAmended(string $to, string $name, string $billingCode, arra
     return sendEmail($to, $name, 'Billing ' . $billingCode . ' updated — new total ₱' . number_format($newTotal, 2), $html);
 }
 
-function emailYearRequestResult(string $to, string $name, bool $approved, string $year, string $note): bool {
+/** $change: "year level to 3rd Year and student status to Irregular" */
+function emailProfileRequestResult(string $to, string $name, bool $approved, string $change, string $note): bool {
     $body = '<p>Hi ' . emailEsc($name) . ',</p>'
         . ($approved
-            ? '<p>Your request to change your year level to <b>' . emailEsc($year) . '</b> was approved. The store now shows the materials for your new year level.</p>'
-            : '<p>Your request to change your year level to <b>' . emailEsc($year) . '</b> was not approved.</p>')
+            ? '<p>Your request to change your <b>' . emailEsc($change) . '</b> was approved. The store now shows the materials for your updated profile.</p>'
+            : '<p>Your request to change your <b>' . emailEsc($change) . '</b> was not approved.</p>')
         . ($note !== '' ? '<p><b>Note from the administrator:</b> ' . nl2br(emailEsc($note)) . '</p>' : '')
         . ($approved ? '' : '<p>You can send a new request from your Profile page.</p>');
-    $html = emailLayout($approved ? 'Year level change approved' : 'Year level change not approved', $body,
-        $approved ? 'Browse the store' : 'Go to my Profile', APP_URL . ($approved ? '/student/store.html' : '/student/profile.html'));
-    return sendEmail($to, $name, $approved ? 'Year level change approved' : 'Year level change not approved', $html);
+    $subject = $approved ? 'Profile change approved' : 'Profile change not approved';
+    $html = emailLayout($subject, $body, $approved ? 'Browse the store' : 'Go to my Profile', APP_URL . ($approved ? '/student/store.html' : '/student/profile.html'));
+    return sendEmail($to, $name, $subject, $html);
 }
 
 /** $items: [['title' => ..., 'expiry_date' => 'Y-m-d'], ...] */
