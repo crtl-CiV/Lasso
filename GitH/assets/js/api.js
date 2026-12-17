@@ -218,11 +218,16 @@ document.addEventListener('DOMContentLoaded', () => {
   new MutationObserver(() => { enhancePasswords(); bindPasswordRules(); }).observe(document.body, { childList: true, subtree: true });
 });
 
-// Basic piracy-deterrence measures on any page that includes this file
+// Basic piracy-deterrence measures on any page that includes this file.
+// Student pages: no right-click menu anywhere (except in text boxes, so paste still works) and no
+// Ctrl+S / Ctrl+U. Everywhere: no right-click on a page of a material.
+const STUDENT_AREA = location.pathname.startsWith('/student/');
 document.addEventListener('contextmenu', (e) => {
-  if (e.target.closest('.protected')) e.preventDefault();
+  const inField = e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]');
+  if (e.target.closest('.protected') || (STUDENT_AREA && !inField)) e.preventDefault();
 });
 document.addEventListener('keydown', (e) => {
+  if (STUDENT_AREA && (e.ctrlKey || e.metaKey) && ['s', 'u'].includes(String(e.key).toLowerCase())) { e.preventDefault(); return; }
   // Block common copy / save / print / dev-tools shortcuts while a viewer is open
   if (document.querySelector('.protected') && (
     e.key === 'PrintScreen' ||

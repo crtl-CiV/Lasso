@@ -35,6 +35,7 @@ function startSession(string $table, int $id, array $user): array {
     $token = bin2hex(random_bytes(32));
     getDB()->prepare("UPDATE $table SET session_token = ? WHERE id = ?")->execute([$token, $id]);
     session_regenerate_id(true);
+    unset($_SESSION['page_key']);   // every login gets its own page-link secret
     $_SESSION['user'] = $user + ['session_token' => $token];
     $out = $_SESSION['user']; unset($out['session_token']);
     return $out;
@@ -270,4 +271,37 @@ function profileChangeText(array $req): string {
     if (!empty($req['requested_year_level'])) $parts[] = 'year level to ' . $req['requested_year_level'];
     if (!empty($req['requested_status']))     $parts[] = 'student status to ' . $req['requested_status'];
     return implode(' and ', $parts);
+}
+
+
+// ---------------- Page links that expire ----------------
+// A page image URL carries ?t=<expiry>.<signature>. The signature is an HMAC over the viewer, the
+// material and the expiry, keyed with a random secret kept in THIS login session only. So a copied
+// link stops working after PAGE_LINK_TTL seconds, in any other browser, and as soon as the user logs out.
+const PAGE_LINK_TTL = 300;   // 5 minutes
+
+function pageLinkKey(): string {
+    if (empty($_SESSION['page_key'])) $_SESSION['page_key'] = bin2hex(random_bytes(32));
+    return $_SESSION['page_key'];
+}
+function pageLinkSig(array $user, int $materialId, int $exp): string {
+    $who = ($user['role'] ?? 'student') . ':' . (int)$user['id'];
+    return rtrim(strtr(base64_encode(hash_hmac('sha256', "$who|$materialId|$exp", pageLinkKey(), true)), '+/', '-_'), '=');
+}
+/** ['token' => 'exp.sig', 'expires_at' => unix time] for this viewer and material. */
+function makePageLink(array $user, int $materialId): array {
+    $exp = time() + PAGE_LINK_TTL;
+    return ['token' => $exp . '.' . pageLinkSig($user, $materialId, $exp), 'expires_at' => $exp, 'ttl' => PAGE_LINK_TTL];
+}
+/** Stops the request (403, reason 'link_expired') unless $token is a live link for this viewer and material. */
+function requirePageLink(array $user, int $materialId, string $token): void {
+    $parts = explode('.', $token, 2);
+    $ok = count($parts) === 2 && ctype_digit($parts[0]) && (int)$parts[0] >= time() && (int)$parts[0] <= time() + PAGE_LINK_TTL + 5
+          && hash_equals(pageLinkSig($user, $materialId, (int)$parts[0]), $parts[1]);
+    if (!$ok) {
+        http_response_code(403);
+        header('Content-Type: application/json');
+        echo json_encode(['success' => false, 'reason' => 'link_expired', 'message' => 'This page link has expired. Close the material and open it again.']);
+        exit;
+    }
 }

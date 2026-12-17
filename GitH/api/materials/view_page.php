@@ -10,6 +10,7 @@ $db = getDB();
 $materialId = (int)($_GET['material_id'] ?? 0);
 $page = (int)($_GET['page'] ?? 0);
 if (!$materialId || !$page) respond(false, 'Invalid request.', 422);
+requirePageLink($user, $materialId, (string)($_GET['t'] ?? ''));   // 5-minute link tied to this login session
 
 $stmt = $db->prepare("SELECT * FROM instructional_materials WHERE id = ?" . ($isAdmin ? '' : " AND status='published'"));
 $stmt->execute([$materialId]);
@@ -79,11 +80,10 @@ if (!$wantThumb) {
 
 // Reading progress is recorded separately (mark_read.php), after a page has been on screen for ~2 seconds.
 
-// Kept only in this student's own browser for up to an hour ("private": never in shared caches),
-// so scrolling back or reopening a material doesn't download every page again.
-// Still shown inline only, never offered as a download.
+// Kept only in this viewer's own browser for as long as the link lives ("private": never in shared
+// caches), so scrolling back doesn't download the page again. Shown inline only, never offered as a download.
 header('Content-Type: ' . $fileMime);
-header('Cache-Control: private, max-age=3600');
+header('Cache-Control: private, max-age=' . PAGE_LINK_TTL);
 header('Vary: Cookie');
 header('X-Frame-Options: SAMEORIGIN');
 header('Content-Disposition: inline');

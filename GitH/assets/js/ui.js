@@ -143,7 +143,7 @@ let _reader = null;
 const scrollBox = (el, top, smooth) => { if (el.scrollTo) el.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' }); else el.scrollTop = top; };
 function openPageReader(opts) {
   closePageReader(true);
-  const m = opts.material, pages = opts.pages, src = p => `/api/materials/view_page.php?material_id=${m.id}&page=${p}`;
+  const m = opts.material, pages = opts.pages;
   const el = document.createElement('div');
   el.className = 'reader open'; el.id = 'pageReader';
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', `Reading ${m.title}`);
@@ -159,10 +159,10 @@ function openPageReader(opts) {
     <div class="reader-body">
       <nav class="reader-thumbs" aria-label="Pages">
         ${pages.map(p => `<button type="button" class="rthumb" data-page="${p}" aria-label="Go to page ${p}">
-          <span class="rthumb-img"><img loading="lazy" alt="" data-src="${src(p)}&thumb=1"></span><span class="rthumb-no">${p}</span></button>`).join('')}
+          <span class="rthumb-img"><canvas class="protected" data-page="${p}" data-thumb="1" aria-hidden="true"></canvas></span><span class="rthumb-no">${p}</span></button>`).join('')}
       </nav>
       <div class="reader-stage protected" id="rdStage">
-        ${pages.map(p => `<figure class="rpage" id="rp-${p}" data-page="${p}"><img class="viewer-page-img protected" alt="Page ${p}" data-src="${src(p)}"><figcaption>Page ${p}</figcaption></figure>`).join('')}
+        ${pages.map(p => `<figure class="rpage" id="rp-${p}" data-page="${p}"><canvas class="viewer-page-img protected" role="img" aria-label="Page ${p}" data-page="${p}"></canvas><figcaption>Page ${p}</figcaption></figure>`).join('')}
         ${opts.footer || ''}
       </div>
     </div>`;
@@ -170,6 +170,39 @@ function openPageReader(opts) {
   document.body.style.overflow = 'hidden';
   const stage = el.querySelector('#rdStage'), thumbsNav = el.querySelector('.reader-thumbs');
   const state = _reader = { el, timers: {}, done: new Set(), visible: new Map(), current: null, observers: [], onClose: opts.onClose };
+
+  // Pages are fetched with a 5-minute link tied to this login and painted onto <canvas>, so there is
+  // no image file in the page for "Save page as" or downloader extensions to pick up.
+  const link = { token: null, until: 0, pending: null };
+  const pageToken = (force) => {
+    if (!force && link.token && link.until - Date.now() > 30000) return Promise.resolve(link.token);
+    if (!link.pending) link.pending = apiGet(`/materials/page_token.php?material_id=${m.id}`).then(r => {
+      link.pending = null;
+      if (r.success) { link.token = r.token; link.until = Date.now() + r.ttl * 1000; }
+      return link.token;
+    });
+    return link.pending;
+  };
+  const paint = async (cv) => {
+    if (!cv || cv.dataset.state) return;
+    cv.dataset.state = 'loading';
+    const thumb = cv.dataset.thumb === '1';
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const t = await pageToken(attempt > 0);
+      if (_reader !== state) return;
+      const url = `/api/materials/view_page.php?material_id=${m.id}&page=${cv.dataset.page}${thumb ? '&thumb=1' : ''}&t=${encodeURIComponent(t || '')}`;
+      let res; try { res = await fetch(url, { credentials: 'same-origin' }); } catch (e) { break; }
+      if (res.status === 403 && attempt === 0) {
+        const j = await res.clone().json().catch(() => ({}));
+        if (j.reason === 'link_expired') continue;            // link ran out: get a fresh one and retry once
+      }
+      if (!res.ok) break;
+      const ok = await drawOnCanvas(cv, await res.blob());
+      if (ok) { cv.dataset.state = 'done'; return; }
+      break;
+    }
+    cv.dataset.state = 'error';
+  };
 
   const setPct = pct => { const x = el.querySelector('#rdPct'); if (x) x.textContent = `${Math.round(pct)}% complete`; };
   if (opts.track) setPct(opts.percent || 0);
@@ -185,12 +218,12 @@ function openPageReader(opts) {
   // 1) Load page images shortly before they scroll into view
   const loader = new IntersectionObserver(entries => entries.forEach(e => {
     if (!e.isIntersecting) return;
-    const img = e.target.querySelector('img'); if (img && img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
+    paint(e.target.querySelector('canvas'));
     loader.unobserve(e.target);
   }), { root: stage, rootMargin: '1200px 0px' });
   const thumbLoader = new IntersectionObserver(entries => entries.forEach(e => {
     if (!e.isIntersecting) return;
-    const img = e.target.querySelector('img'); if (img && img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
+    paint(e.target.querySelector('canvas'));
     thumbLoader.unobserve(e.target);
   }), { root: thumbsNav, rootMargin: '400px 0px' });
 
@@ -222,13 +255,30 @@ function openPageReader(opts) {
 
   function goToPage(p, instant) {
     const f = stage.querySelector(`#rp-${p}`); if (!f) return;
-    const img = f.querySelector('img'); if (img.dataset.src) { img.src = img.dataset.src; delete img.dataset.src; }
+    paint(f.querySelector('canvas'));
     scrollBox(stage, f.offsetTop - 16, !instant);
   }
   const start = pages.includes(opts.startPage) ? opts.startPage : pages[0];
   if (start) { markCurrent(start); requestAnimationFrame(() => goToPage(start, true)); }
   el._keys = e => { if (e.key === 'Escape') closePageReader(); };
   document.addEventListener('keydown', el._keys);
+}
+/** Paints an image blob onto a canvas at its natural size (CSS scales it). False if it can't be decoded. */
+async function drawOnCanvas(cv, blob) {
+  const ctx = cv.getContext && cv.getContext('2d'); if (!ctx) return false;
+  try {
+    if (window.createImageBitmap) {
+      const bmp = await createImageBitmap(blob);
+      cv.width = bmp.width; cv.height = bmp.height; ctx.drawImage(bmp, 0, 0); if (bmp.close) bmp.close();
+      return true;
+    }
+    const url = URL.createObjectURL(blob);
+    try {
+      const im = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
+      cv.width = im.naturalWidth; cv.height = im.naturalHeight; ctx.drawImage(im, 0, 0);
+      return true;
+    } finally { URL.revokeObjectURL(url); }
+  } catch (e) { return false; }
 }
 function closePageReader(silent) {
   const st = _reader; if (!st) return;
