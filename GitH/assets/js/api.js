@@ -94,7 +94,7 @@ function startSessionWatch() {
 
 // ---------- Year level / semester tags (materials are tagged, students are matched against them) ----------
 const YEAR_TAGS = [[1, '1st Year'], [2, '2nd Year'], [3, '3rd Year'], [4, '4th Year'], [5, '5th Year']];
-const SEMESTER_TAGS = [[1, '1st Semester'], [2, '2nd Semester']];
+const SEMESTER_TAGS = [[1, '1st Semester'], [2, '2nd Semester'], [3, 'Midyear (Jun–Jul)']];
 
 /** A row of checkboxes (multi-select). `checked` is an array of numbers. */
 function tagCheckboxesHtml(name, tags, checked) {
@@ -117,7 +117,11 @@ function yearMaskLabel(mask) {
   return l.length ? l.join(', ') + ' Year' : '—';
 }
 function semesterMaskLabel(mask) {
-  return mask === 3 ? '1st & 2nd Semester' : mask === 1 ? '1st Semester' : mask === 2 ? '2nd Semester' : '—';
+  if (mask === 7) return 'All terms';
+  if (mask === 3) return '1st & 2nd Semester';
+  const names = { 1: '1st Semester', 2: '2nd Semester', 3: 'Midyear' };
+  const l = maskToList(mask, 3).map(n => names[n]);
+  return l.length ? l.join(' & ') : '—';
 }
 
 // ---------- Subscription duration helpers (expiry is a YYYY-MM-DD date) ----------

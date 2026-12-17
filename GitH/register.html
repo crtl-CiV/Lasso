@@ -53,8 +53,8 @@
       <div><label for="student_id_number">Student ID number</label><input type="text" id="student_id_number" required placeholder="e.g. 2023-00123"></div>
     </div>
     <div class="form-row">
-      <div><label for="department_id">College department</label><select id="department_id" required></select></div>
-      <div><label for="program_id">Course</label><select id="program_id" required></select></div>
+      <div><label for="department_id">College</label><select id="department_id" required></select></div>
+      <div><label for="program_id">Program</label><select id="program_id" required></select></div>
     </div>
     <div class="form-row">
       <div><label for="year_level">Year level</label>
@@ -115,14 +115,14 @@ async function loadRefs() {
   if (!r.success) return;
   programs = r.programs; departments = r.departments;
   const dep = $('department_id');
-  dep.innerHTML = '<option value="">Select department</option>' + r.departments.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
+  dep.innerHTML = '<option value="">Select college</option>' + r.departments.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
   dep.addEventListener('change', renderPrograms);
   renderPrograms();
 }
 function renderPrograms() {
   const depId = $('department_id').value, prog = $('program_id');
   const filtered = programs.filter(p => String(p.department_id) === String(depId));
-  prog.innerHTML = (filtered.length ? '<option value="">Select course</option>' : '<option value="">No courses set up for this department yet</option>') +
+  prog.innerHTML = (filtered.length ? '<option value="">Select program</option>' : '<option value="">No programs set up for this college yet</option>') +
     filtered.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
 }
 loadRefs();
@@ -232,7 +232,7 @@ function renderReview() {
   const opt = id => { const el = $(id); return el.options[el.selectedIndex] ? el.options[el.selectedIndex].text : ''; };
   const rows = [
     ['School email', verifiedEmail], ['Full name', $('full_name').value.trim()], ['Student ID number', $('student_id_number').value.trim()],
-    ['Department', opt('department_id')], ['Course', opt('program_id')], ['Year level', $('year_level').value], ['Section', $('section').value.trim()],
+    ['College', opt('department_id')], ['Program', opt('program_id')], ['Year level', $('year_level').value], ['Section', $('section').value.trim()],
   ];
   const thumb = name => { const f = document.querySelector(`input[name="${name}"]`).files[0]; return f ? `<img src="${URL.createObjectURL(f)}" alt="">` : ''; };
   $('review').innerHTML = `<dl class="review-list">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>

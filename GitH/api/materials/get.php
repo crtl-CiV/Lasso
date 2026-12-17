@@ -22,7 +22,7 @@ $subscribed = (bool)$stmt->fetch();
 
 // Year + semester exclusivity. Students who currently hold an active subscription keep access to it.
 if (!$subscribed && !materialOpenTo($m, eligibilityBits($db, (int)$user['id']))) {
-    respond(false, 'This material is not available for your course, year level or the current semester.', 403);
+    respond(false, 'This material is not available for your program, year level or the current term.', 403);
 }
 
 $nonBody = json_decode($m['non_body_pages'] ?? '[]', true) ?: [];

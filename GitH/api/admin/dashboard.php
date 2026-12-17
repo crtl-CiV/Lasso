@@ -24,7 +24,7 @@ $revenue = (float)$one("SELECT COALESCE(SUM(bi.price), 0) $PAID");
 [$y1, $y2] = array_map('intval', explode('-', $ay));
 if ($sem === '1st Semester')      { $prevSem = '2nd Semester'; $prevAy = ($y1 - 1) . '-' . ($y2 - 1); }
 elseif ($sem === '2nd Semester')  { $prevSem = '1st Semester'; $prevAy = $ay; }
-else                              { $prevSem = '2nd Semester'; $prevAy = $ay; }   // Summer follows the 2nd semester
+else                              { $prevSem = '2nd Semester'; $prevAy = $ay; }   // Midyear is compared with the 2nd semester before it
 $revCur  = (float)$one("SELECT COALESCE(SUM(bi.price), 0) $PAID WHERE b.semester = ? AND b.academic_year = ?", [$sem, $ay]);
 $revPrev = (float)$one("SELECT COALESCE(SUM(bi.price), 0) $PAID WHERE b.semester = ? AND b.academic_year = ?", [$prevSem, $prevAy]);
 $revChange = $revPrev > 0 ? round((($revCur - $revPrev) / $revPrev) * 100, 1) : null;

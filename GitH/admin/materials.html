@@ -101,7 +101,7 @@ function materialAdminCard(m) {
       <div class="mcard-body">
         <div class="mcard-title">${esc(m.title)}</div>
         <div class="mcard-meta">${esc(m.author_name || '—')} · ${esc(m.subject_code || m.material_code)}</div>
-        <div class="tags"><span class="badge badge-info">${esc(yearMaskLabel(m.year_mask))}</span><span class="badge badge-warning">${esc(semesterMaskLabel(m.semester_mask))}</span><span class="badge badge-brand" title="${esc((m.courses || []).map(c => c.name).join(', ') || 'Every course')}">${esc(courseLabel(m.courses))}</span>${statusBadge}</div>
+        <div class="tags"><span class="badge badge-info">${esc(yearMaskLabel(m.year_mask))}</span><span class="badge badge-warning">${esc(semesterMaskLabel(m.semester_mask))}</span><span class="badge badge-brand" title="${esc((m.courses || []).map(c => c.name).join(', ') || 'Every program')}">${esc(courseLabel(m.courses))}</span>${statusBadge}</div>
         <div class="mcard-meta">${m.total_pages || 0} page(s) · ${m.subscriber_count} active subscriber(s)</div>
         <div class="mcard-foot"><span class="price">${peso(m.price)}</span></div>
         <div class="mcard-actions">${actions}</div>
@@ -158,19 +158,19 @@ function coursePickerHtml(id, selectedIds) {
     const progs = refs.programs.filter(p => p.department_id == d.id);
     return `<div class="ms-group ${deptOn(d) ? '' : 'hidden'}" data-dept="${d.id}"><div class="ms-group-head">${esc(d.name)}</div>
       ${progs.length ? progs.map(p => `<label class="ms-opt"><input type="checkbox" class="cp-course-box" value="${p.id}" data-name="${esc(p.name)}" ${sel.includes(Number(p.id)) ? 'checked' : ''}> ${esc(p.name)}</label>`).join('')
-        : '<div class="muted small ms-empty">No courses in this department yet.</div>'}</div>`;
+        : '<div class="muted small ms-empty">No programs in this college yet.</div>'}</div>`;
   }).join('');
   return `<div class="course-picker form-row" id="${id}">
-    <div><span class="sub-label">Department</span>
+    <div><span class="sub-label">College</span>
       <div class="ms" data-kind="dept">
         <button type="button" class="ms-btn" aria-haspopup="true" aria-expanded="false"><span class="ms-text"></span></button>
         <div class="ms-panel hidden">
-          <label class="ms-opt ms-all"><input type="checkbox" class="cp-all-box" ${all ? 'checked' : ''}> <b>All departments</b></label>
+          <label class="ms-opt ms-all"><input type="checkbox" class="cp-all-box" ${all ? 'checked' : ''}> <b>All colleges</b></label>
           ${deptOpts}
         </div>
       </div>
     </div>
-    <div><span class="sub-label">Course</span>
+    <div><span class="sub-label">Program</span>
       <div class="ms" data-kind="course">
         <button type="button" class="ms-btn" aria-haspopup="true" aria-expanded="false"><span class="ms-text"></span></button>
         <div class="ms-panel hidden">${groups}</div>
@@ -189,15 +189,15 @@ function bindCoursePicker(id) {
     const depts = deptBoxes.filter(b => b.checked);
     root.querySelectorAll('.ms-group').forEach(g => g.classList.toggle('hidden', !depts.some(b => b.value === g.dataset.dept)));
     const names = depts.map(b => b.parentElement.textContent.trim());
-    deptMs.querySelector('.ms-text').textContent = allBox.checked ? 'All departments'
-      : !names.length ? 'Choose departments' : names.length <= 3 ? names.join(', ') : `${names.length} departments`;
+    deptMs.querySelector('.ms-text').textContent = allBox.checked ? 'All colleges'
+      : !names.length ? 'Choose colleges' : names.length <= 3 ? names.join(', ') : `${names.length} colleges`;
     const courseBtn = courseMs.querySelector('.ms-btn');
     courseBtn.disabled = allBox.checked || !names.length;
     const shown = [...root.querySelectorAll('.ms-group:not(.hidden) .cp-course-box')], on = shown.filter(b => b.checked);
-    courseMs.querySelector('.ms-text').textContent = allBox.checked ? 'All courses'
-      : !names.length ? 'Choose a department first' : !on.length ? 'Choose courses'
-      : on.length === shown.length ? `All courses (${shown.length})`
-      : on.length <= 2 ? on.map(b => b.dataset.name).join(', ') : `${on.length} of ${shown.length} courses`;
+    courseMs.querySelector('.ms-text').textContent = allBox.checked ? 'All programs'
+      : !names.length ? 'Choose a college first' : !on.length ? 'Choose programs'
+      : on.length === shown.length ? `All programs (${shown.length})`
+      : on.length <= 2 ? on.map(b => b.dataset.name).join(', ') : `${on.length} of ${shown.length} programs`;
     if (courseBtn.disabled) close(courseMs);
   };
   root.querySelectorAll('.ms').forEach(ms => ms.querySelector('.ms-btn').addEventListener('click', () => {
@@ -228,14 +228,14 @@ function readCoursePicker(id, quiet) {
   const root = document.getElementById(id);
   if (root.querySelector('.cp-all-box').checked) return 'all';
   const ids = [...root.querySelectorAll('.ms-group:not(.hidden) .cp-course-box:checked')].map(b => Number(b.value));
-  if (!ids.length) { if (!quiet) toast('Under "Visible to", choose at least one department and course, or pick "All departments".', 'error'); return null; }
+  if (!ids.length) { if (!quiet) toast('Under "Visible to", choose at least one college and program, or pick "All colleges".', 'error'); return null; }
   return ids;
 }
 
 /** Short label for cards: "All courses", one name, or "N courses". */
 function courseLabel(courses) {
-  if (!courses || !courses.length) return 'All courses';
-  return courses.length === 1 ? courses[0].name : `${courses.length} courses`;
+  if (!courses || !courses.length) return 'All programs';
+  return courses.length === 1 ? courses[0].name : `${courses.length} programs`;
 }
 
 // ---------------------------------------------------------
@@ -256,16 +256,16 @@ function openUploadModal() {
         <div><label>Subject code <span class="muted">(optional)</span></label><input type="text" id="u_subject" maxlength="30" placeholder="e.g. IT 108"></div>
       </div>
       <label>Description</label><textarea id="u_description" rows="3"></textarea>
-      <label>Visible to <span class="req">*</span> <span class="muted">(only students in the ticked courses will see this material)</span></label>
+      <label>Visible to <span class="req">*</span> <span class="muted">(only students in the ticked programs will see this material)</span></label>
       ${coursePickerHtml('u_courses', [])}
       <div class="form-row">
         <div><label>Price (₱)</label><input type="number" id="u_price" min="0" step="0.01" required></div>
         <div></div>
       </div>
-      <label>Accessible to year level(s) <span class="req">*</span> <span class="muted">(tick every year that may see this material)</span></label>
-      ${tagCheckboxesHtml('u_years', YEAR_TAGS, [])}
-      <label>Accessible during semester(s) <span class="req">*</span> <span class="muted">(hidden from students outside these)</span></label>
-      ${tagCheckboxesHtml('u_sems', SEMESTER_TAGS, [])}
+      <label>Accessible to year level(s) <span class="req">*</span> <span class="muted">(all are ticked; untick any year that should not see it)</span></label>
+      ${tagCheckboxesHtml('u_years', YEAR_TAGS, [1, 2, 3, 4, 5])}
+      <label>Accessible during term(s) <span class="req">*</span> <span class="muted">(all are ticked; hidden from students outside the ticked terms)</span></label>
+      ${tagCheckboxesHtml('u_sems', SEMESTER_TAGS, [1, 2, 3])}
 
       <label>Cover image <span class="muted">(optional — the first PDF page is used if left blank)</span></label>
       <label class="dropzone" style="margin-top:0;">${icon('image', 22)}<span class="dz-title">Choose a cover image</span><span class="small">PNG or JPG</span><input type="file" id="u_cover" accept="image/*"></label>
@@ -367,9 +367,9 @@ async function handleUploadSubmit(e) {
   const fields = commonFields();
   if (!fields.title || fields.price === '') { box.innerHTML = `<div class="alert alert-error">Title and price are required.</div>`; return; }
   if (!fields.year_levels) { box.innerHTML = `<div class="alert alert-error">Tag at least one year level this material is accessible for.</div>`; return; }
-  if (!fields.semesters) { box.innerHTML = `<div class="alert alert-error">Tag at least one semester this material is accessible for.</div>`; return; }
+  if (!fields.semesters) { box.innerHTML = `<div class="alert alert-error">Tick at least one term this material is accessible during.</div>`; return; }
   if (!fields.author_name) { box.innerHTML = `<div class="alert alert-error">Author is required.</div>`; return; }
-  if (!fields.program_ids) { box.innerHTML = `<div class="alert alert-error">Under "Visible to", choose at least one department and course, or pick "All departments".</div>`; return; }
+  if (!fields.program_ids) { box.innerHTML = `<div class="alert alert-error">Under "Visible to", choose at least one college and program, or pick "All colleges".</div>`; return; }
 
   const submitBtn = document.getElementById('uploadSubmitBtn');
   submitBtn.disabled = true;
@@ -557,7 +557,7 @@ function openEditModal(m) {
         <div><label>Subject code <span class="muted">(optional)</span></label><input type="text" id="e_subject" maxlength="30" value="${esc(m.subject_code || '')}" placeholder="e.g. IT 108"></div>
       </div>
       <label>Description</label><textarea id="e_description" rows="3">${esc(m.description || '')}</textarea>
-      <label>Visible to <span class="req">*</span> <span class="muted">(only students in the ticked courses will see this material)</span></label>
+      <label>Visible to <span class="req">*</span> <span class="muted">(only students in the ticked programs will see this material)</span></label>
       ${coursePickerHtml('e_courses', (m.courses || []).map(c => c.id))}
       <div class="form-row">
         <div><label>Price (₱)</label><input type="number" id="e_price" min="0" step="0.01" value="${m.price}"></div>
@@ -570,8 +570,8 @@ function openEditModal(m) {
       </div>
       <label>Accessible to year level(s) <span class="req">*</span></label>
       ${tagCheckboxesHtml('e_years', YEAR_TAGS, maskToList(m.year_mask, 5))}
-      <label>Accessible during semester(s) <span class="req">*</span></label>
-      ${tagCheckboxesHtml('e_sems', SEMESTER_TAGS, maskToList(m.semester_mask, 2))}
+      <label>Accessible during term(s) <span class="req">*</span></label>
+      ${tagCheckboxesHtml('e_sems', SEMESTER_TAGS, maskToList(m.semester_mask, 3))}
       <div style="display:flex; gap:10px; margin-top:18px;">
         <button type="button" class="btn btn-outline" style="flex:1;" onclick="closeModal()">Cancel</button>
         <button type="submit" class="btn btn-primary" style="flex:1;">Save</button>

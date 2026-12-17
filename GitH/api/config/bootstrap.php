@@ -91,18 +91,20 @@ function genCode(string $prefix, int $len = 8): string {
     return $prefix . '-' . $s;
 }
 
-/** Current semester + academic year, purely for labeling billing statements. */
-function currentTerm(): array {
-    $month = (int)date('n');
-    $year = (int)date('Y');
-    if ($month >= 8 || $month <= 0) { // Aug–Dec = 1st sem
+/** Current term + academic year (Aug–Dec 1st Semester, Jan–May 2nd Semester, Jun–Jul Midyear).
+ *  $ts lets tests ask about another date. */
+function currentTerm(?int $ts = null): array {
+    $ts = $ts ?? time();
+    $month = (int)date('n', $ts);
+    $year = (int)date('Y', $ts);
+    if ($month >= 8) { // Aug–Dec = 1st sem
         $sem = '1st Semester';
         $ay = $year . '-' . ($year + 1);
     } elseif ($month <= 5) { // Jan–May = 2nd sem
         $sem = '2nd Semester';
         $ay = ($year - 1) . '-' . $year;
-    } else { // Jun–Jul = summer
-        $sem = 'Summer Term';
+    } else { // Jun–Jul = Midyear (closes the academic year that started last August)
+        $sem = 'Midyear';
         $ay = ($year - 1) . '-' . $year;
     }
     return [$sem, $ay];
@@ -141,9 +143,16 @@ function yearMaskLabel(int $mask): string {
     return $parts ? implode(', ', $parts) . ' Year' : '—';
 }
 
-/** "1st Semester" / "2nd Semester" / "1st & 2nd Semester" */
+/** Terms a material is open in: bit 1 = 1st Semester, bit 2 = 2nd Semester, bit 3 = Midyear (Jun–Jul). */
+const TERM_LABELS = [1 => '1st Semester', 2 => '2nd Semester', 3 => 'Midyear'];
+
+/** "1st Semester" / "1st & 2nd Semester" / "2nd Semester & Midyear" / "All terms" */
 function semesterMaskLabel(int $mask): string {
-    return $mask === 3 ? '1st & 2nd Semester' : ($mask === 1 ? '1st Semester' : ($mask === 2 ? '2nd Semester' : '—'));
+    if ($mask === 7) return 'All terms';
+    if ($mask === 3) return '1st & 2nd Semester';
+    $parts = [];
+    foreach (TERM_LABELS as $n => $l) if ($mask & (1 << ($n - 1))) $parts[] = $l;
+    return $parts ? implode(' & ', $parts) : '—';
 }
 
 /** Fresh year level for a student, read from the DB (the session copy can be stale after an approved change). */
@@ -156,10 +165,10 @@ function studentYearInt(PDO $db, int $studentId): int {
 /** A subscription only counts as active while its status is active AND it has not passed its expiry date. */
 const SUB_ACTIVE_SQL = "status = 'active' AND expiry_date >= CURRENT_DATE";
 
-/** 1 = 1st Semester, 2 = 2nd Semester, 0 = between semesters (Summer Term). */
-function currentSemesterInt(): int {
-    [$sem] = currentTerm();
-    return $sem === '1st Semester' ? 1 : ($sem === '2nd Semester' ? 2 : 0);
+/** 1 = 1st Semester, 2 = 2nd Semester, 3 = Midyear. */
+function currentSemesterInt(?int $ts = null): int {
+    [$sem] = currentTerm($ts);
+    return $sem === '1st Semester' ? 1 : ($sem === '2nd Semester' ? 2 : 3);
 }
 
 /** Who is asking: this student's year level and the semester happening right now, as single bits. */
@@ -194,11 +203,11 @@ const COURSES_JSON_SQL = "(SELECT COALESCE(json_agg(json_build_object('id', cp.i
 function parseProgramIds(PDO $db, $raw): array {
     if ($raw === null || $raw === 'all') return [];
     $ids = array_values(array_unique(array_filter(array_map('intval', is_array($raw) ? $raw : explode(',', (string)$raw)))));
-    if (!$ids) respond(false, 'Tick at least one course, or tick "All departments and courses".', 422);
+    if (!$ids) respond(false, 'Tick at least one program, or tick "All colleges".', 422);
     $in = implode(',', array_fill(0, count($ids), '?'));
     $st = $db->prepare("SELECT COUNT(*) FROM college_programs WHERE id IN ($in)");
     $st->execute($ids);
-    if ((int)$st->fetchColumn() !== count($ids)) respond(false, 'One of the ticked courses no longer exists. Reload the page and try again.', 422);
+    if ((int)$st->fetchColumn() !== count($ids)) respond(false, 'One of the ticked programs no longer exists. Reload the page and try again.', 422);
     return $ids;
 }
 

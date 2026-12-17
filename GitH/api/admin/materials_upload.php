@@ -90,7 +90,7 @@ $title = trim($_POST['title'] ?? '');
 $description = trim($_POST['description'] ?? '');
 $programIds = parseProgramIds($db, $_POST['program_ids'] ?? 'all');   // [] = every course
 $yearMask = tagMask($_POST['year_levels'] ?? '', 5);
-$semesterMask = tagMask($_POST['semesters'] ?? '', 2);
+$semesterMask = tagMask($_POST['semesters'] ?? '', 3);
 $price = (float)($_POST['price'] ?? 0);
 $authorName = trim($_POST['author_name'] ?? '');
 $subjectCode = substr(trim($_POST['subject_code'] ?? ''), 0, 30) ?: null;
@@ -99,7 +99,7 @@ $nonBodyPages = json_decode($_POST['non_body_pages'] ?? '[]', true) ?: [];
 if (!$title || $price < 0) respond(false, 'Title and a valid price are required.', 422);
 if (!$authorName) respond(false, 'Author name is required.', 422);
 if (!$yearMask) respond(false, 'Please tag at least one year level this material is accessible for.', 422);
-if (!$semesterMask) respond(false, 'Please tag at least one semester this material is accessible for.', 422);
+if (!$semesterMask) respond(false, 'Please tick at least one term this material is accessible during.', 422);
 $yearLevel = yearMaskLabel($yearMask);
 
 // Find-or-create the author by name, so the same author is reused

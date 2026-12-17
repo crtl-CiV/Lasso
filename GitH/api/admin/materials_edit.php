@@ -27,8 +27,8 @@ if (isset($in['year_levels'])) {
     $fields[] = "year_level = ?"; $params[] = yearMaskLabel($ym);
 }
 if (isset($in['semesters'])) {
-    $sm = tagMask($in['semesters'], 2);
-    if (!$sm) respond(false, 'Please tag at least one semester.', 422);
+    $sm = tagMask($in['semesters'], 3);
+    if (!$sm) respond(false, 'Please tick at least one term.', 422);
     $fields[] = "semester_mask = ?"; $params[] = $sm;
 }
 $programIds = array_key_exists('program_ids', $in) ? parseProgramIds($db, $in['program_ids']) : null;   // null = leave as is

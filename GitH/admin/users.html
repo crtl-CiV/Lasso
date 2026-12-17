@@ -87,7 +87,7 @@ function render() {
 
 /* ---------------- students ---------------- */
 function renderStudents(table, list) {
-  table.innerHTML = `<thead><tr><th>Student</th><th>Student ID</th><th>Course</th><th>Year · Section</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+  table.innerHTML = `<thead><tr><th>Student</th><th>Student ID</th><th>Program</th><th>Year · Section</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
     <tbody>${list.map(s => `
       <tr>
         <td><div class="person"><span class="avatar">${esc(initials(s.full_name))}</span><div class="stack"><span class="name">${esc(s.full_name)}</span><span class="muted small">${esc(s.university_email)}</span></div></div></td>
@@ -173,7 +173,7 @@ async function viewSubscriptions(studentId, filter = 'all') {
   openModal(`
     ${modalHead(esc(s.full_name), `${esc(s.student_id_number)} · ${esc(s.program_name || '—')}`)}
     <div class="kv">
-      ${kv('Email', esc(s.university_email))}${kv('Department', esc(s.department_name))}${kv('Year · Section', esc(s.year_level) + ' · ' + esc(s.section))}
+      ${kv('Email', esc(s.university_email))}${kv('College', esc(s.department_name))}${kv('Year · Section', esc(s.year_level) + ' · ' + esc(s.section))}
       ${kv('Registered', fmtDate(s.created_at))}
       ${kv('Subscriptions', all.length)}${kv('Active', active.length)}${kv('Expired', all.length - active.length)}
     </div>

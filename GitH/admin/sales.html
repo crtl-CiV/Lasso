@@ -28,8 +28,8 @@
         <select id="f_material" aria-label="Material"></select>
 
         <h3>Student</h3>
-        <select id="f_department" aria-label="Department"></select>
-        <select id="f_program" aria-label="Course"></select>
+        <select id="f_department" aria-label="College"></select>
+        <select id="f_program" aria-label="Program"></select>
 
         <h3>Material year level</h3>
         <select id="f_year_level" aria-label="Year level"></select>
@@ -101,8 +101,8 @@ async function loadFilterOptions() {
   const opt = (v, l) => `<option value="${esc(v)}">${esc(l)}</option>`;
   if (r1.success) {
     refs = r1;
-    document.getElementById('f_department').innerHTML = opt(0, 'All departments') + r1.departments.map(d => opt(d.id, d.name)).join('');
-    document.getElementById('f_program').innerHTML = opt(0, 'All courses') + r1.programs.map(p => opt(p.id, p.name)).join('');
+    document.getElementById('f_department').innerHTML = opt(0, 'All colleges') + r1.departments.map(d => opt(d.id, d.name)).join('');
+    document.getElementById('f_program').innerHTML = opt(0, 'All programs') + r1.programs.map(p => opt(p.id, p.name)).join('');
   }
   document.getElementById('f_year_level').innerHTML = opt(0, 'All year levels') + YEAR_TAGS.map(([v, l]) => opt(v, l)).join('');
   if (r2.success) {
@@ -171,8 +171,8 @@ function printReport() {
   if (!lastReport) return;
   const f = lastReport.filters_applied, sel = (id) => document.getElementById(id).selectedOptions[0].text;
   const filterLines = [
-    f.material_id ? `Material: ${sel('f_material')}` : null, f.department_id ? `Department: ${sel('f_department')}` : null,
-    f.program_id ? `Course: ${sel('f_program')}` : null, f.year_level ? `Year Level: ${f.year_level}` : null,
+    f.material_id ? `Material: ${sel('f_material')}` : null, f.department_id ? `College: ${sel('f_department')}` : null,
+    f.program_id ? `Program: ${sel('f_program')}` : null, f.year_level ? `Year Level: ${f.year_level}` : null,
     f.semester ? `Semester purchased: ${f.semester}` : null, f.academic_year ? `Academic Year: ${f.academic_year}` : null,
     f.date_from ? `From: ${f.date_from}` : null, f.date_to ? `To: ${f.date_to}` : null,
   ].filter(Boolean);
