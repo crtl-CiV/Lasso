@@ -21,17 +21,25 @@
   <div class="toolbar">
     <div class="search">
       <span id="searchIcon"></span>
-      <input type="text" id="search" placeholder="Search by title, author or code…" aria-label="Search">
+      <input type="text" id="search" placeholder="Search by title, subject, author or code…" aria-label="Search">
     </div>
-    <select id="programFilter" aria-label="Program"><option value="0">All programs</option></select>
   </div>
 
-  <div class="chips" id="chips" style="margin-bottom:20px;">
-    <button class="chip active" data-filter="all">All</button>
-    <button class="chip" data-filter="featured">Featured</button>
+  <div class="report-layout store-layout">
+    <aside class="card filter-panel" aria-label="Filters">
+      <h3>Show</h3>
+      <div class="chips" id="chips">
+        <button class="chip active" data-filter="all">All</button>
+        <button class="chip" data-filter="featured">Featured</button>
+      </div>
+      <h3>Subject</h3>
+      <div class="subject-list" id="subjectList"></div>
+      <p class="term-note" id="termNote"></p>
+    </aside>
+    <section>
+      <div id="grid"></div>
+    </section>
   </div>
-
-  <div class="grid" id="grid"></div>
 
   <section class="store-owned hidden" id="ownedSection" aria-labelledby="ownedTitle">
     <h2 id="ownedTitle">Your materials <span class="muted" id="ownedCount"></span></h2>
@@ -43,21 +51,13 @@
 <script src="/assets/js/api.js"></script>
 <script src="/assets/js/ui.js"></script>
 <script>
-let me = null, filter = 'all', searchTimer = null;
+let me = null, filter = 'all', searchTimer = null, subject = 'all', lastAvailable = [], lastTerm = '';
 
 async function init() {
   me = await requireAuth('student');
   renderStudentShell('store');
   document.getElementById('searchIcon').innerHTML = icon('search', 18);
-  await loadPrograms();
   await loadStore();
-}
-
-async function loadPrograms() {
-  const r = await apiGet('/reference_data.php');
-  if (!r.success) return;
-  document.getElementById('programFilter').innerHTML =
-    '<option value="0">All programs</option>' + r.programs.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
 }
 
 function materialCard(m) {
@@ -87,31 +87,52 @@ function materialCard(m) {
 
 async function loadStore() {
   const search = document.getElementById('search').value.trim();
-  const programId = document.getElementById('programFilter').value;
-  const r = await apiGet(`/materials/list.php?search=${encodeURIComponent(search)}&program_id=${programId}${filter === 'featured' ? '&featured=1' : ''}`);
+  const r = await apiGet(`/materials/list.php?search=${encodeURIComponent(search)}${filter === 'featured' ? '&featured=1' : ''}`);
   const grid = document.getElementById('grid');
   const ownedSection = document.getElementById('ownedSection');
   if (!r.success) { grid.innerHTML = `<div class="empty-state">${esc(r.message)}</div>`; ownedSection.classList.add('hidden'); return; }
 
   // Bought (subscribed) materials get their own section below the store list.
-  const available = r.materials.filter(m => !m.is_subscribed);
+  lastAvailable = r.materials.filter(m => !m.is_subscribed);
+  lastTerm = r.current_term;
   const owned = r.materials.filter(m => m.is_subscribed);
-  const searching = search !== '' || programId !== '0' || filter !== 'all';
-
-  if (available.length) {
-    grid.innerHTML = available.map(materialCard).join('');
-  } else if (r.current_term === 'Midyear' && !r.materials.length) {
-    grid.innerHTML = `<div class="empty-state">It's Midyear (June–July) and no materials are offered for Midyear yet. More come back when the 1st semester starts — anything you already subscribed to stays in your Library.</div>`;
-  } else if (searching) {
-    grid.innerHTML = `<div class="empty-state">No materials match your search or filter.</div>`;
-  } else {
-    grid.innerHTML = `<div class="empty-state">There are no longer any materials available.</div>`;
-  }
+  document.getElementById('termNote').innerHTML = `Showing materials for your program and year level during the <b>${esc(r.current_term)}</b>.`;
+  renderSubjects();
 
   ownedSection.classList.toggle('hidden', owned.length === 0);
   document.getElementById('ownedCount').textContent = owned.length ? `(${owned.length})` : '';
   document.getElementById('ownedGrid').innerHTML = owned.map(materialCard).join('');
 }
+
+/** Subject list on the left + the materials grouped under subject headings. */
+function renderSubjects() {
+  const groups = groupBySubject(lastAvailable);
+  if (subject !== 'all' && !groups.some(g => g.key === subject)) subject = 'all';
+  document.getElementById('subjectList').innerHTML =
+    `<button class="${subject === 'all' ? 'active' : ''}" data-subject="all">All subjects <span class="n">${lastAvailable.length}</span></button>` +
+    groups.map(g => `<button class="${subject === g.key ? 'active' : ''}" data-subject="${esc(g.key)}" title="${esc(g.code ? g.title + ' · ' + g.code : g.title)}">${esc(g.title)} <span class="n">${g.items.length}</span></button>`).join('');
+
+  const grid = document.getElementById('grid');
+  const searching = document.getElementById('search').value.trim() !== '' || filter !== 'all';
+  if (!lastAvailable.length) {
+    grid.innerHTML = lastTerm === 'Midyear' && !searching
+      ? `<div class="empty-state">It's Midyear (June–July) and no materials are offered for Midyear yet. More come back when the 1st semester starts — anything you already subscribed to stays in your Library.</div>`
+      : searching ? `<div class="empty-state">No materials match your search or filter.</div>`
+      : `<div class="empty-state">There are no longer any materials available.</div>`;
+    return;
+  }
+  const shown = subject === 'all' ? groups : groups.filter(g => g.key === subject);
+  grid.innerHTML = shown.map(g => `
+    <section class="subject-group" aria-label="${esc(g.title)}">
+      <div class="subject-group-head"><h2>${esc(g.title)}</h2>${g.code ? `<span class="code">${esc(g.code)}</span>` : ''}<span class="n">${g.items.length} material${g.items.length === 1 ? '' : 's'}</span></div>
+      <div class="grid">${g.items.map(materialCard).join('')}</div>
+    </section>`).join('');
+}
+document.getElementById('subjectList').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-subject]'); if (!b) return;
+  subject = b.dataset.subject; renderSubjects();
+  if (window.innerWidth <= 900) document.getElementById('grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
 
 document.getElementById('chips').addEventListener('click', (e) => {
   const c = e.target.closest('.chip'); if (!c) return;
@@ -120,7 +141,6 @@ document.getElementById('chips').addEventListener('click', (e) => {
   loadStore();
 });
 document.getElementById('search').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadStore, 250); });
-document.getElementById('programFilter').addEventListener('change', loadStore);
 
 async function addToCart(e, id) {
   e.stopPropagation();
@@ -144,7 +164,7 @@ async function openMaterial(id) {
   if (!r.success) { toast(r.message, 'error'); return; }
   const m = r.material; previewMaterial = m;
   openModal(`
-    ${modalHead(esc(m.title), `${esc(m.author_name || 'Unknown author')} · ${esc(m.subject_code || m.material_code)}`)}
+    ${modalHead(esc(m.title), `${esc(m.author_name || 'Unknown author')} · ${m.subject_title ? esc(m.subject_title) + ' · ' : ''}${esc(m.subject_code || m.material_code)}`)}
     <div class="tags" style="margin-bottom:12px;"><span class="badge badge-info">${esc(yearMaskLabel(m.year_mask))}</span><span class="badge badge-warning">${esc(semesterMaskLabel(m.semester_mask))}</span></div>
     <p class="muted" style="margin-bottom:10px;">For: ${m.courses && m.courses.length ? esc(m.courses.map(c => c.name).join(', ')) : 'All programs'}</p>
     ${m.description ? `<p style="margin-bottom:12px;">${esc(m.description)}</p>` : ''}

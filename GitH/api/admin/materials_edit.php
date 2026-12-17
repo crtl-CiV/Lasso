@@ -20,6 +20,9 @@ foreach (['title','description','price'] as $f) {
 if (array_key_exists('subject_code', $in)) {
     $fields[] = "subject_code = ?"; $params[] = substr(trim((string)$in['subject_code']), 0, 30) ?: null;
 }
+if (array_key_exists('subject_title', $in)) {
+    $fields[] = "subject_title = ?"; $params[] = cleanSubjectTitle($db, $in['subject_title']);
+}
 if (isset($in['year_levels'])) {
     $ym = tagMask($in['year_levels'], 5);
     if (!$ym) respond(false, 'Please tag at least one year level.', 422);

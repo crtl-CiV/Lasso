@@ -124,6 +124,27 @@ function semesterMaskLabel(mask) {
   return l.length ? l.join(' & ') : '—';
 }
 
+/** "CS - 105" / "it 108" -> "CS 105" / "IT 108", so one subject code spelled two ways groups together. */
+function normSubjectCode(c) { return String(c || '').toUpperCase().replace(/\s*-\s*/g, ' ').replace(/\s+/g, ' ').trim(); }
+/** Which subject group a material belongs to: its subject title, else its subject code, else "Other materials". */
+function subjectOf(m) {
+  const title = String(m.subject_title || '').trim(), code = normSubjectCode(m.subject_code);
+  if (title) return { key: 't:' + title.toLowerCase(), title, code };
+  if (code) return { key: 'c:' + code, title: code, code: '' };
+  return { key: 'z:other', title: 'Other materials', code: '' };
+}
+/** Materials grouped by subject, groups sorted A–Z with "Other materials" last. */
+function groupBySubject(list) {
+  const groups = new Map();
+  for (const m of list) {
+    const s = subjectOf(m);
+    if (!groups.has(s.key)) groups.set(s.key, { ...s, items: [] });
+    const g = groups.get(s.key); g.items.push(m);
+    if (!g.code && s.code) g.code = s.code;
+  }
+  return [...groups.values()].sort((a, b) => (a.key === 'z:other') - (b.key === 'z:other') || a.title.localeCompare(b.title));
+}
+
 // ---------- Subscription duration helpers (expiry is a YYYY-MM-DD date) ----------
 function daysLeft(expiryDate) {
   const today = new Date(); today.setHours(0, 0, 0, 0);

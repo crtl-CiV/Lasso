@@ -94,6 +94,7 @@ $semesterMask = tagMask($_POST['semesters'] ?? '', 3);
 $price = (float)($_POST['price'] ?? 0);
 $authorName = trim($_POST['author_name'] ?? '');
 $subjectCode = substr(trim($_POST['subject_code'] ?? ''), 0, 30) ?: null;
+$subjectTitle = cleanSubjectTitle($db, $_POST['subject_title'] ?? '');
 $nonBodyPages = json_decode($_POST['non_body_pages'] ?? '[]', true) ?: [];
 
 if (!$title || $price < 0) respond(false, 'Title and a valid price are required.', 422);
@@ -124,10 +125,10 @@ if (!$hasPagesNow && !$expectMoreBatches) {
 
 $code = genCode('LM', 6);
 $stmt = $db->prepare("INSERT INTO instructional_materials
-    (material_code, title, description, department_id, program_id, year_level, year_mask, semester_mask, price, author_id, total_pages, non_body_pages, preview_excluded_pages, status, uploaded_by, subject_code)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 'draft', ?, ?)
+    (material_code, title, description, department_id, program_id, year_level, year_mask, semester_mask, price, author_id, total_pages, non_body_pages, preview_excluded_pages, status, uploaded_by, subject_code, subject_title)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 'draft', ?, ?, ?)
     RETURNING id");
-$stmt->execute([$code, $title, $description, null, null, $yearLevel, $yearMask, $semesterMask, $price, $authorId, json_encode($nonBodyPages), '[]', $admin['id'], $subjectCode]);
+$stmt->execute([$code, $title, $description, null, null, $yearLevel, $yearMask, $semesterMask, $price, $authorId, json_encode($nonBodyPages), '[]', $admin['id'], $subjectCode, $subjectTitle]);
 $materialId = (int)$stmt->fetchColumn();
 saveMaterialPrograms($db, $materialId, $programIds);
 

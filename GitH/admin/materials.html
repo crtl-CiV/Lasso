@@ -32,11 +32,20 @@
       </div>
       <div class="search" style="margin-left:auto; max-width:340px;">
         <span id="searchIcon"></span>
-        <input type="text" id="search" placeholder="Search title, author or code…" aria-label="Search materials">
+        <input type="text" id="search" placeholder="Search title, subject, author or code…" aria-label="Search materials">
       </div>
     </div>
 
-    <div class="grid cols-3" id="grid"></div>
+    <div class="tabs" id="collegeTabs" role="tablist" aria-label="College" style="margin-bottom:12px;"></div>
+    <div class="filter-row">
+      <select id="f_prog" aria-label="Program"></select>
+      <select id="f_term" aria-label="Term">
+        <option value="0">All terms</option><option value="1">1st Semester</option><option value="2">2nd Semester</option><option value="3">Midyear</option>
+      </select>
+      <select id="f_subj" aria-label="Subject"></select>
+      <button class="link-btn" id="clearFilters" type="button">Clear filters</button>
+    </div>
+    <div id="grid"></div>
   </div>
 </div>
 
@@ -51,6 +60,7 @@ let refs = { departments: [], programs: [] };
 let currentStatus = 'all';
 
 let allMaterials = [];
+let college = 'all', subjects = [];
 
 async function init() {
   const user = await requireAuth('admin');
@@ -60,6 +70,19 @@ async function init() {
   document.getElementById('search').addEventListener('input', renderMaterials);
   const r = await apiGet('/reference_data.php');
   if (r.success) refs = r;
+  fillProgramFilter();
+  document.getElementById('f_prog').addEventListener('change', renderMaterials);
+  document.getElementById('f_term').addEventListener('change', renderMaterials);
+  document.getElementById('f_subj').addEventListener('change', renderMaterials);
+  document.getElementById('clearFilters').addEventListener('click', () => {
+    college = 'all'; ['f_prog', 'f_term'].forEach(id => { document.getElementById(id).value = '0'; });
+    document.getElementById('f_subj').value = 'all'; document.getElementById('search').value = '';
+    fillProgramFilter(); renderMaterials();
+  });
+  document.getElementById('collegeTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-college]'); if (!b) return;
+    college = b.dataset.college; fillProgramFilter(); renderMaterials();
+  });
   await loadMaterials();
 }
 
@@ -100,7 +123,7 @@ function materialAdminCard(m) {
       <div class="mcard-cover">${m.is_promoted ? badge('warning', 'Featured') : ''}${cover}</div>
       <div class="mcard-body">
         <div class="mcard-title">${esc(m.title)}</div>
-        <div class="mcard-meta">${esc(m.author_name || '—')} · ${esc(m.subject_code || m.material_code)}</div>
+        <div class="mcard-meta">${esc(m.author_name || '—')} · ${esc(m.subject_code || m.material_code)}${m.subject_title ? '' : ' · <span class="muted">no subject title</span>'}</div>
         <div class="tags"><span class="badge badge-info">${esc(yearMaskLabel(m.year_mask))}</span><span class="badge badge-warning">${esc(semesterMaskLabel(m.semester_mask))}</span><span class="badge badge-brand" title="${esc((m.courses || []).map(c => c.name).join(', ') || 'Every program')}">${esc(courseLabel(m.courses))}</span>${statusBadge}</div>
         <div class="mcard-meta">${m.total_pages || 0} page(s) · ${m.subscriber_count} active subscriber(s)</div>
         <div class="mcard-foot"><span class="price">${peso(m.price)}</span></div>
@@ -115,6 +138,22 @@ async function loadMaterials() {
   if (!r.success) { grid.innerHTML = `<div class="empty-state">${esc(r.message)}</div>`; return; }
   allMaterials = r.materials;
   renderMaterials();
+  loadSubjects();
+}
+async function loadSubjects() {
+  const r = await apiGet('/admin/subjects.php');
+  subjects = r.success ? r.subjects : [];
+}
+
+/* ---------- filters: status tab, college tab, program, term, subject, search ---------- */
+const openToCollege = (m, d) => !(m.courses || []).length || m.courses.some(c => c.department_id == d);
+const openToProgram = (m, p) => !(m.courses || []).length || m.courses.some(c => c.id == p);
+
+function fillProgramFilter() {
+  const sel = document.getElementById('f_prog'), keep = sel.value;
+  const progs = refs.programs.filter(p => college === 'all' || p.department_id == college);
+  sel.innerHTML = `<option value="0">${college === 'all' ? 'All programs' : 'All programs in this college'}</option>` + progs.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  sel.value = progs.some(p => String(p.id) === keep) ? keep : '0';
 }
 
 function renderMaterials() {
@@ -124,11 +163,55 @@ function renderMaterials() {
   document.getElementById('cntPublished').textContent = ` ${count('published')}`;
   document.getElementById('cntDraft').textContent = ` ${count('draft')}`;
   document.getElementById('cntTrashed').textContent = ` ${count('trashed')}`;
+  const byStatus = currentStatus === 'all' ? live : allMaterials.filter(m => m.status === currentStatus);
 
+  // college tabs (a material open to every program counts under every college)
+  document.getElementById('collegeTabs').innerHTML =
+    `<button class="${college === 'all' ? 'active' : ''}" data-college="all" role="tab">All colleges<span class="count">${byStatus.length}</span></button>` +
+    refs.departments.map(d => `<button class="${college == d.id ? 'active' : ''}" data-college="${d.id}" role="tab">${esc(d.name)}<span class="count">${byStatus.filter(m => openToCollege(m, d.id)).length}</span></button>`).join('');
+
+  const prog = +document.getElementById('f_prog').value, term = +document.getElementById('f_term').value;
   const q = document.getElementById('search').value.trim().toLowerCase();
-  let list = currentStatus === 'all' ? live : allMaterials.filter(m => m.status === currentStatus);
-  if (q) list = list.filter(m => [m.title, m.author_name, m.material_code, m.subject_code].some(v => String(v || '').toLowerCase().includes(q)));
-  document.getElementById('grid').innerHTML = list.length ? list.map(materialAdminCard).join('') : '<div class="empty-state">No materials here.</div>';
+  let list = byStatus.filter(m => (college === 'all' || openToCollege(m, college)) && (!prog || openToProgram(m, prog))
+    && (!term || (m.semester_mask & (1 << (term - 1)))));
+  if (q) list = list.filter(m => [m.title, m.author_name, m.material_code, m.subject_code, m.subject_title].some(v => String(v || '').toLowerCase().includes(q)));
+
+  // subject dropdown lists the subjects left after the other filters
+  const groups = groupBySubject(list), subjSel = document.getElementById('f_subj'), keep = subjSel.value;
+  subjSel.innerHTML = '<option value="all">All subjects</option>' + groups.map(g => `<option value="${esc(g.key)}">${esc(g.title)} (${g.items.length})</option>`).join('');
+  subjSel.value = groups.some(g => g.key === keep) ? keep : 'all';
+  const shown = subjSel.value === 'all' ? groups : groups.filter(g => g.key === subjSel.value);
+
+  document.getElementById('grid').innerHTML = shown.length ? shown.map(g => `
+    <section class="subject-group" aria-label="${esc(g.title)}">
+      <div class="subject-group-head"><h2>${esc(g.title)}</h2>${g.code ? `<span class="code">${esc(g.code)}</span>` : ''}<span class="n">${g.items.length} material${g.items.length === 1 ? '' : 's'}</span></div>
+      <div class="grid cols-3">${g.items.map(materialAdminCard).join('')}</div>
+    </section>`).join('') : '<div class="empty-state">No materials match these filters.</div>';
+}
+
+/* ---------- subject title field: pick an existing subject or "Other" to type a new one ---------- */
+function subjectFieldHtml(prefix, current) {
+  const has = current && subjects.some(x => x.title === current);
+  const opts = subjects.map(x => `<option value="${esc(x.title)}" ${x.title === current ? 'selected' : ''}>${esc(x.title)}${x.code ? ' — ' + esc(x.code) : ''}</option>`).join('');
+  return `<select id="${prefix}_subjsel">
+      <option value="" ${!current ? 'selected' : ''}>— No subject title —</option>${opts}
+      <option value="__other" ${current && !has ? 'selected' : ''}>Other (type a subject)…</option>
+    </select>
+    <input type="text" id="${prefix}_subjother" maxlength="120" placeholder="e.g. Fundamentals of Database Systems" value="${current && !has ? esc(current) : ''}" class="${current && !has ? '' : 'hidden'}" style="margin-top:8px;">`;
+}
+function bindSubjectField(prefix) {
+  const sel = document.getElementById(prefix + '_subjsel'), other = document.getElementById(prefix + '_subjother');
+  const code = document.getElementById(prefix === 'u' ? 'u_subject' : 'e_subject');
+  sel.addEventListener('change', () => {
+    other.classList.toggle('hidden', sel.value !== '__other');
+    if (sel.value === '__other') other.focus();
+    const known = subjects.find(x => x.title === sel.value);
+    if (known && known.code && !code.value.trim()) code.value = known.code;   // fill the usual code for this subject
+  });
+}
+function readSubjectField(prefix) {
+  const sel = document.getElementById(prefix + '_subjsel');
+  return sel.value === '__other' ? document.getElementById(prefix + '_subjother').value.trim() : sel.value;
 }
 
 function confirmDelete(id, activeSubs) {
@@ -252,9 +335,10 @@ function openUploadModal() {
     <form id="uploadForm">
       <label>Title</label><input type="text" id="u_title" required>
       <div class="form-row">
-        <div><label>Author</label><input type="text" id="u_author" required placeholder="e.g. Prof. A. Santos"></div>
-        <div><label>Subject code <span class="muted">(optional)</span></label><input type="text" id="u_subject" maxlength="30" placeholder="e.g. IT 108"></div>
+        <div><label for="u_subjsel">Subject title <span class="muted">(groups it in the Store)</span></label>${subjectFieldHtml('u', '')}</div>
+        <div><label for="u_subject">Subject code <span class="muted">(optional)</span></label><input type="text" id="u_subject" maxlength="30" placeholder="e.g. IT 108"></div>
       </div>
+      <label>Author</label><input type="text" id="u_author" required placeholder="e.g. Prof. A. Santos">
       <label>Description</label><textarea id="u_description" rows="3"></textarea>
       <label>Visible to <span class="req">*</span> <span class="muted">(only students in the ticked programs will see this material)</span></label>
       ${coursePickerHtml('u_courses', [])}
@@ -296,6 +380,7 @@ function openUploadModal() {
     </form>`, { wide: 680 });
   bindDropzones(document.getElementById('modalContent'));
   bindCoursePicker('u_courses');
+  bindSubjectField('u');
 
   document.getElementById('u_pdf').addEventListener('change', async (e) => {
     const f = e.target.files[0];
@@ -327,6 +412,7 @@ function commonFields() {
     title: document.getElementById('u_title').value.trim(),
     author_name: document.getElementById('u_author').value.trim(),
     subject_code: document.getElementById('u_subject').value.trim(),
+    subject_title: readSubjectField('u'),
     description: document.getElementById('u_description').value.trim(),
     program_ids: (ids => ids === 'all' ? 'all' : (ids ? ids.join(',') : ''))(readCoursePicker('u_courses', true)),
     year_levels: checkedTags('u_years').join(','),
@@ -553,9 +639,10 @@ function openEditModal(m) {
     <form id="editForm">
       <label>Title</label><input type="text" id="e_title" value="${esc(m.title)}" required>
       <div class="form-row">
-        <div><label>Author</label><input type="text" id="e_author" value="${esc(m.author_name || '')}" required></div>
-        <div><label>Subject code <span class="muted">(optional)</span></label><input type="text" id="e_subject" maxlength="30" value="${esc(m.subject_code || '')}" placeholder="e.g. IT 108"></div>
+        <div><label for="e_subjsel">Subject title <span class="muted">(groups it in the Store)</span></label>${subjectFieldHtml('e', m.subject_title || '')}</div>
+        <div><label for="e_subject">Subject code <span class="muted">(optional)</span></label><input type="text" id="e_subject" maxlength="30" value="${esc(m.subject_code || '')}" placeholder="e.g. IT 108"></div>
       </div>
+      <label>Author</label><input type="text" id="e_author" value="${esc(m.author_name || '')}" required>
       <label>Description</label><textarea id="e_description" rows="3">${esc(m.description || '')}</textarea>
       <label>Visible to <span class="req">*</span> <span class="muted">(only students in the ticked programs will see this material)</span></label>
       ${coursePickerHtml('e_courses', (m.courses || []).map(c => c.id))}
@@ -579,6 +666,7 @@ function openEditModal(m) {
     </form>`, { wide: 640 });
   bindDropzones(document.getElementById('modalContent'));
   bindCoursePicker('e_courses');
+  bindSubjectField('e');
 
   document.getElementById('editForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -589,6 +677,7 @@ function openEditModal(m) {
       title: document.getElementById('e_title').value.trim(),
       author_name: document.getElementById('e_author').value.trim(),
       subject_code: document.getElementById('e_subject').value.trim(),
+      subject_title: readSubjectField('e'),
       description: document.getElementById('e_description').value.trim(),
       program_ids: programIds,
       year_levels: checkedTags('e_years'),
