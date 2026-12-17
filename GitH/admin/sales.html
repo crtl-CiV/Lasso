@@ -17,36 +17,11 @@
     <div class="page-head">
       <div>
         <h1 class="page-title">Sales</h1>
-        <p class="page-sub">Review receipts, grant access and run sales reports.</p>
+        <p class="page-sub">Sales reports by instructional material. Receipts and billing statements are on the <a href="/admin/billing.html">Billing</a> page.</p>
       </div>
     </div>
 
-    <div class="card">
-      <h2>Find a student or billing</h2>
-      <p class="muted" style="margin:4px 0 12px;">Filters <b>Awaiting access</b> and <b>Approved history</b> as you type. Press <b>Review</b> next to a student to check their receipt and grant access.</p>
-      <div id="billingAlert"></div>
-      <div class="search"><span class="search-icon" id="searchIcon"></span>
-        <input type="search" id="salesSearch" placeholder="Search by student name, student ID, billing code or OR number" aria-label="Search billings" autocomplete="off"></div>
-    </div>
-
-    <div class="card flush">
-      <div class="card-head"><h2>Awaiting access</h2></div>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Student</th><th>Billing code</th><th>Amount</th><th>Term</th><th>Receipt</th><th></th></tr></thead>
-        <tbody id="pendingBody"></tbody>
-      </table></div>
-    </div>
-
-    <div class="card flush">
-      <div class="card-head"><h2>Approved history</h2><span class="muted small">Every approved subscription and who approved it</span></div>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Billing</th><th>Approved</th><th>Term</th><th>Materials &amp; access</th><th>Amount</th><th>OR no.</th><th>Approved by</th><th></th></tr></thead>
-        <tbody id="billingHistoryBody"></tbody>
-      </table></div>
-      <div class="hidden" id="historyMore" style="padding:12px 24px; border-top:1px solid var(--slate-200);"><button class="link-btn" id="historyToggle"></button></div>
-    </div>
-
-    <h2 class="section-title" style="margin:28px 0 12px; font-size:20px;">Sales report by instructional material</h2>
+    <h2 class="section-title" style="margin:8px 0 12px; font-size:20px;">Sales report by instructional material</h2>
     <div class="report-layout">
       <aside class="card filter-panel">
         <h3>Material</h3>
@@ -104,167 +79,19 @@
 <script src="/assets/js/api.js"></script>
 <script src="/assets/js/ui.js"></script>
 <script>
-let refs = { departments: [], programs: [] }, lastReport = null, historyCache = [], pendingCache = [];
-let showAllHistory = false, showAllReport = false;
-const HISTORY_LIMIT = 5, REPORT_LIMIT = 5;
+let refs = { departments: [], programs: [] }, lastReport = null;
+let showAllReport = false;
+const REPORT_LIMIT = 5;
 
 async function init() {
   const user = await requireAuth('admin');
   renderAdminShell('sales', user);
   document.getElementById('printIcon').innerHTML = icon('print', 16);
-  document.getElementById('searchIcon').innerHTML = icon('search', 18);
   await loadFilterOptions();
-  await Promise.all([loadPending(), loadBillingHistory(), loadReport()]);
-  const code = new URLSearchParams(location.search).get('review');   // linked from the dashboard
-  if (code) reviewBilling(code);
+  await loadReport();
+  const code = new URLSearchParams(location.search).get('review');   // old dashboard links: receipts moved to Billing
+  if (code) location.replace('/admin/billing.html?review=' + encodeURIComponent(code));
 }
-
-/* =============== search (filters both lists) =============== */
-const searchTerm = () => document.getElementById('salesSearch').value.trim().toLowerCase();
-function matches(b) {
-  const q = searchTerm(); if (!q) return true;
-  return [b.full_name, b.student_name, b.student_id_number, b.billing_code, b.receipt_number].some(v => v && String(v).toLowerCase().includes(q));
-}
-document.getElementById('salesSearch').addEventListener('input', () => { renderPending(); renderHistory(); });
-
-/* =============== receipts =============== */
-async function reviewBilling(code) {
-  const box = document.getElementById('billingAlert');
-  box.innerHTML = '';
-  const r = await apiGet('/admin/billing_review.php?code=' + encodeURIComponent(code));
-  if (!r.success) { box.innerHTML = `<div class="alert alert-error">${esc(r.message)}</div>`; return false; }
-  const b = r.billing;
-  const items = b.items.map(i => `<tr><td>${esc(i.title)}<div class="muted small">${esc(i.material_code)}</div></td><td class="text-right">${peso(i.price)}</td></tr>`).join('');
-
-  let receiptBlock;
-  if (b.status === 'paid') {
-    receiptBlock = `<div class="alert alert-success">This billing was already approved (OR ${esc(b.receipt_number || '—')}).</div>`;
-  } else if (b.receipt_status === 'submitted') {
-    receiptBlock = `
-      <a href="/api/admin/receipt_photo.php?id=${b.id}" target="_blank" rel="noopener" title="Open full size">
-        <img src="/api/admin/receipt_photo.php?id=${b.id}" alt="Receipt photo" class="receipt-big" style="max-height:380px;"></a>
-      <p class="small muted" style="margin-top:6px;">Check that the amount matches ${peso(b.total_amount)}. Click the photo to open it full size.</p>
-      <label for="rcpOr" style="margin-top:12px;">OR number on the receipt</label>
-      <input type="text" id="rcpOr" placeholder="Type the OR number printed on the photo" autocomplete="off" maxlength="60">
-      <div class="field-hint">Each OR number can only be used once, so duplicates are caught.</div>
-      <div id="rcpAlert"></div>
-      <div style="display:flex; gap:10px; margin-top:14px;">
-        <button class="btn btn-primary" style="flex:1;" id="approveBtn" onclick="approveBilling('${esc(b.billing_code)}')">Approve &amp; grant access</button>
-        <button class="btn btn-danger" style="flex:1;" onclick="showReject('${esc(b.billing_code)}')">Reject</button>
-      </div>`;
-  } else if (b.receipt_status === 'rejected') {
-    receiptBlock = `<div class="alert alert-error">Receipt was rejected: ${esc(b.receipt_note || '—')}. Waiting for the student to submit a new one.</div>`;
-  } else {
-    receiptBlock = `<div class="alert alert-info">The student has not submitted a receipt for this billing yet.</div>`;
-  }
-
-  openModal(`
-    ${modalHead('Billing ' + esc(b.billing_code), `${esc(b.student_name)} (${esc(b.student_id_number)}) · ${esc(b.semester)}, AY ${esc(b.academic_year)}`)}
-    <table style="min-width:0;"><tbody>${items}</tbody>
-      <tfoot><tr><td><b>Total</b></td><td class="text-right"><b>${peso(b.total_amount)}</b></td></tr></tfoot></table>
-    <div style="margin-top:14px;">${receiptBlock}</div>
-    <button class="btn btn-outline btn-block" style="margin-top:14px;" onclick="closeModal()">Close</button>`, { wide: 600 });
-  const orBox = document.getElementById('rcpOr');
-  if (orBox) { orBox.focus(); orBox.addEventListener('keydown', e => { if (e.key === 'Enter') approveBilling(b.billing_code); }); }
-  return true;
-}
-
-async function approveBilling(code) {
-  const orNumber = document.getElementById('rcpOr').value.trim();
-  const box = document.getElementById('rcpAlert'), btn = document.getElementById('approveBtn');
-  if (orNumber.length < 3) { box.innerHTML = '<div class="alert alert-error">Type the OR number printed on the receipt photo.</div>'; document.getElementById('rcpOr').focus(); return; }
-  if (btn.disabled) return;
-  btn.disabled = true; btn.textContent = 'Approving…';
-  const r = await apiPost('/admin/confirm_payment.php', { billing_code: code, action: 'approve', receipt_number: orNumber });
-  if (!r.success) { btn.disabled = false; btn.innerHTML = 'Approve &amp; grant access'; box.innerHTML = `<div class="alert alert-error">${esc(r.message)}</div>`; return; }
-  closeModal();
-  document.getElementById('billingAlert').innerHTML =
-    `<div class="alert alert-success">Access granted to <b>${esc(r.student_name)}</b> (${esc(r.student_id_number)}) for: ${r.materials.map(esc).join(', ')}. ${r.email_sent ? 'The student was notified by email.' : '<br><span class="small">The email notification could not be sent — let the student know directly.</span>'}</div>`;
-  loadPending(); loadBillingHistory(); loadReport();
-}
-
-function showReject(code) {
-  document.getElementById('rcpAlert').innerHTML = `
-    <label>Reason for rejecting (shown to the student)</label>
-    <textarea id="rcpNote" rows="2" placeholder="e.g. OR number does not match the photo"></textarea>
-    <button class="btn btn-danger" style="margin-top:8px;" onclick="rejectBilling('${code}')">Confirm rejection</button>`;
-}
-
-async function rejectBilling(code) {
-  const note = document.getElementById('rcpNote').value.trim();
-  const r = await apiPost('/admin/confirm_payment.php', { billing_code: code, action: 'reject', note });
-  if (!r.success) { toast(r.message, 'error'); return; }
-  closeModal(); toast(r.message, 'success'); loadPending();
-}
-
-function viewReceipt(id, orNumber) {
-  openModal(`
-    ${modalHead('Receipt' + (orNumber ? ' — OR ' + esc(orNumber) : ''))}
-    <img src="/api/admin/receipt_photo.php?id=${id}" alt="Receipt" style="width:100%; border:1px solid var(--slate-200); border-radius:12px;">
-    <button class="btn btn-outline btn-block" style="margin-top:14px;" onclick="closeModal()">Close</button>`, { wide: 600 });
-}
-
-async function loadPending() {
-  const r = await apiGet('/admin/pending_billings.php');
-  pendingCache = r.success ? r.pending_billings : [];
-  renderPending();
-}
-function renderPending() {
-  const body = document.getElementById('pendingBody');
-  if (!pendingCache.length) { body.innerHTML = '<tr><td colspan="6" class="muted">No billings waiting for access.</td></tr>'; return; }
-  const rows = pendingCache.filter(matches);
-  if (!rows.length) { body.innerHTML = '<tr><td colspan="6" class="muted">No billing waiting for access matches your search.</td></tr>'; return; }
-  const st = { none: badge('neutral', 'No receipt yet'), submitted: badge('info', 'Needs review'), rejected: badge('danger', 'Rejected') };
-  body.innerHTML = rows.map(b => `
-    <tr>
-      <td><b>${esc(b.full_name)}</b><div class="muted small">${esc(b.student_id_number)}</div></td>
-      <td>${esc(b.billing_code)}</td>
-      <td>${peso(b.total_amount)}</td>
-      <td>${esc(b.semester)}, AY ${esc(b.academic_year)}</td>
-      <td>${st[b.receipt_status] || st.none}</td>
-      <td class="text-right">${b.receipt_status === 'submitted' ? `<button class="btn btn-primary btn-sm" onclick="reviewBilling('${esc(b.billing_code)}')">Review</button>` : ''}</td>
-    </tr>`).join('');
-}
-
-/* =============== approved history =============== */
-async function loadBillingHistory() {
-  const r = await apiGet('/admin/billing_history.php');
-  historyCache = r.success ? r.billing_history : [];
-  renderHistory();
-}
-
-function renderHistory() {
-  const body = document.getElementById('billingHistoryBody');
-  const wrap = document.getElementById('historyMore');
-  if (!historyCache.length) { body.innerHTML = '<tr><td colspan="8" class="muted">No approved payments yet.</td></tr>'; wrap.classList.add('hidden'); return; }
-  if (searchTerm()) {   // searching shows every match, not just the newest 5
-    const hits = historyCache.filter(matches);
-    wrap.classList.add('hidden');
-    if (!hits.length) { body.innerHTML = '<tr><td colspan="8" class="muted">No approved billing matches your search.</td></tr>'; return; }
-    body.innerHTML = hits.map(historyRow).join('');
-    return;
-  }
-  const shown = showAllHistory ? historyCache : historyCache.slice(0, HISTORY_LIMIT);
-  body.innerHTML = shown.map(historyRow).join('');
-  const more = historyCache.length - HISTORY_LIMIT;
-  wrap.classList.toggle('hidden', more <= 0);
-  document.getElementById('historyToggle').textContent = showAllHistory ? 'Show fewer' : `Show ${more} older approval${more === 1 ? '' : 's'}`;
-}
-function historyRow(b) {
-  return `
-    <tr>
-      <td><b>${esc(b.billing_code)}</b><div class="muted small">${esc(b.student_name)} · ${esc(b.student_id_number)}</div></td>
-      <td>${fmtDate(b.confirmed_at)}</td>
-      <td>${esc(b.semester)}, AY ${esc(b.academic_year)}</td>
-      <td>${b.items.map(i => `<div style="margin-bottom:4px;">${esc(i.title)}
-          <div class="muted small">${i.expiry_date ? `Access until ${fmtDate(i.expiry_date)} (${durationText(i.expiry_date)})` : 'Access extended by a later renewal'} · ${peso(i.price)}</div></div>`).join('')}</td>
-      <td><b>${peso(b.total_amount)}</b></td>
-      <td>${esc(b.receipt_number || '—')}</td>
-      <td>${esc(b.confirmed_by_name || '—')}</td>
-      <td class="text-right">${b.receipt_number ? `<button class="btn btn-ghost btn-sm" onclick="viewReceipt(${b.id}, '${esc(b.receipt_number)}')">${icon('eye', 14)} Receipt</button>` : ''}</td>
-    </tr>`;
-}
-document.getElementById('historyToggle').addEventListener('click', () => { showAllHistory = !showAllHistory; renderHistory(); });
 
 /* =============== sales report =============== */
 async function loadFilterOptions() {

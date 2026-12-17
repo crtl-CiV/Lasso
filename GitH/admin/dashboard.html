@@ -21,7 +21,7 @@
       </div>
       <div class="row-gap">
         <button class="btn btn-outline" type="button" onclick="openRevealTool()">Check a screenshot</button>
-        <a class="btn btn-outline" href="/admin/sales.html">Review receipts</a>
+        <a class="btn btn-outline" href="/admin/billing.html?tab=review">Review receipts</a>
       </div>
     </div>
 
@@ -47,7 +47,7 @@
     </div>
 
     <div class="card flush" style="margin-top:20px;">
-      <div class="card-head"><h2>Awaiting receipt review</h2><a href="/admin/sales.html" class="link-btn">View all</a></div>
+      <div class="card-head"><h2>Awaiting receipt review</h2><a href="/admin/billing.html?tab=review" class="link-btn">View all</a></div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Billing</th><th>Student</th><th>Amount</th><th>Submitted</th><th></th></tr></thead>
@@ -133,7 +133,7 @@ async function init() {
       <td><div class="person"><span class="avatar">${esc(initials(b.full_name))}</span><div class="stack"><span class="name">${esc(b.full_name)}</span><span class="muted small">${esc(b.student_id_number)}</span></div></div></td>
       <td>${peso(b.total_amount)}</td>
       <td>${fmtDate(b.receipt_submitted_at)}</td>
-      <td class="text-right"><a class="btn btn-primary btn-sm" href="/admin/sales.html?review=${encodeURIComponent(b.billing_code)}">Review</a></td>
+      <td class="text-right"><a class="btn btn-primary btn-sm" href="/admin/billing.html?review=${encodeURIComponent(b.billing_code)}">Review</a></td>
     </tr>`).join('') : '<tr><td colspan="5" class="muted">No receipts are waiting for review.</td></tr>';
   loadReminders();
 }

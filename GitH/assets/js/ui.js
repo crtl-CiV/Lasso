@@ -53,6 +53,7 @@ function renderAdminShell(active, user) {
   side.innerHTML = `
     ${brandHtml('/admin/dashboard.html')}
     ${link('dashboard', '/admin/dashboard.html', 'dashboard', 'Dashboard')}
+    ${link('billing', '/admin/billing.html', 'receipt', 'Billing')}
     ${link('materials', '/admin/materials.html', 'materials', 'Materials')}
     ${link('users', '/admin/users.html', 'users', 'Users')}
     ${link('sales', '/admin/sales.html', 'sales', 'Sales')}

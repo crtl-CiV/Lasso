@@ -133,6 +133,19 @@ function emailReceiptRejected(string $to, string $name, string $billingCode, str
     return sendEmail($to, $name, 'Receipt not approved — action needed', $html);
 }
 
+function emailBillingAmended(string $to, string $name, string $billingCode, array $added, array $removed, float $oldTotal, float $newTotal, string $note): bool {
+    $line = fn($i, $sign) => '<tr><td style="padding:6px 0;border-bottom:1px solid #e2e8f0;">' . $sign . ' ' . emailEsc($i['title']) . '</td>'
+        . '<td style="padding:6px 0;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap;">₱' . number_format((float)$i['price'], 2) . '</td></tr>';
+    $rows = implode('', array_map(fn($i) => $line($i, 'Removed:'), $removed)) . implode('', array_map(fn($i) => $line($i, 'Added:'), $added));
+    $html = emailLayout('Your billing statement was updated',
+        '<p>Hi ' . emailEsc($name) . ',</p><p>An administrator changed the materials on billing <b>' . emailEsc($billingCode) . '</b>. Keep using the same printed billing statement; the administrator initials the correction on it.</p>'
+        . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;margin:12px 0;">' . $rows . '</table>'
+        . '<p><b>New total: ₱' . number_format($newTotal, 2) . '</b> (was ₱' . number_format($oldTotal, 2) . '). Pay the new total at the cashier.</p>'
+        . ($note !== '' ? '<p><b>Note:</b> ' . nl2br(emailEsc($note)) . '</p>' : ''),
+        'View my billing', APP_URL . '/student/cart.html');
+    return sendEmail($to, $name, 'Billing ' . $billingCode . ' updated — new total ₱' . number_format($newTotal, 2), $html);
+}
+
 function emailYearRequestResult(string $to, string $name, bool $approved, string $year, string $note): bool {
     $body = '<p>Hi ' . emailEsc($name) . ',</p>'
         . ($approved

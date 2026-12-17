@@ -223,3 +223,15 @@ function passwordProblem(string $pw): ?string {
 const ADMIN_POSITIONS = ['Head Administrator', 'Administrator', 'Cashier', 'Accounting Staff', 'IM Coordinator', 'Faculty', 'Staff'];
 
 const SCHOOL_EMAIL_DOMAIN = '@students.isatu.edu.ph';
+
+
+/** Admin changes to a billing's materials, newest first (Billing page and the student's cart). */
+function billingAmendments(PDO $db, int $billingId): array {
+    $st = $db->prepare("SELECT ba.added, ba.removed, ba.old_total, ba.new_total, ba.note, ba.created_at, a.full_name AS admin_name
+                        FROM billing_amendments ba LEFT JOIN administrators a ON a.id = ba.admin_id
+                        WHERE ba.billing_id = ? ORDER BY ba.created_at DESC, ba.id DESC");
+    $st->execute([$billingId]);
+    $rows = $st->fetchAll();
+    foreach ($rows as &$r) { $r['added'] = json_decode($r['added'], true) ?: []; $r['removed'] = json_decode($r['removed'], true) ?: []; }
+    return $rows;
+}

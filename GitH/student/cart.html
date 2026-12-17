@@ -64,6 +64,15 @@ async function init() {
 }
 
 /* ---------- payments & receipts for billings that are not approved yet ---------- */
+/** An admin changed the materials on this billing: show what changed and the new total to pay. */
+function amendedHtml(b) {
+  const a = b.amendments, first = a[a.length - 1];
+  const list = (arr, word) => arr.length ? `<div>${word}: ${arr.map(i => esc(i.title)).join(', ')}</div>` : '';
+  return `<div class="alert alert-warning small" style="margin:6px 0;">
+    <b>Amended: new total ${peso(b.total_amount)}</b> (was ${peso(first.old_total)}). Pay the new total at the cashier with the same printed statement; the admin initials the correction on it.
+    ${a.map(x => `<div style="margin-top:6px;">${list(x.removed, 'Removed')}${list(x.added, 'Added')}${x.note ? `<div>Note: ${esc(x.note)}</div>` : ''}<div class="muted">${fmtDate(x.created_at)}</div></div>`).join('')}
+  </div>`;
+}
 async function loadPending() {
   const r = await apiGet('/subscription/status.php');
   const box = document.getElementById('pendingBox');
@@ -88,12 +97,16 @@ async function loadPending() {
               <button class="btn btn-primary btn-sm" style="margin-top:12px;" type="submit">Submit receipt</button>
             </form>`;
           actions = (b.has_receipt ? `<button class="btn btn-ghost btn-sm" onclick="viewReceipt('${code}')">${icon('eye', 16)} View rejected receipt</button>` : '')
-            + `<button class="btn btn-ghost btn-sm" style="color:var(--red-600);" onclick="cancelBilling('${code}')">Cancel billing</button>`;
+            + (b.signed_at ? '' : `<button class="btn btn-ghost btn-sm" style="color:var(--red-600);" onclick="cancelBilling('${code}')">Cancel billing</button>`);
         }
+        const signed = b.signed_at
+          ? `<div class="row-gap" style="gap:6px; flex-wrap:wrap; margin:6px 0;">${badge('success', 'Signed by admin')}${b.amendments.length ? badge('warning', 'Amended') : ''}</div>`
+          : `<p class="small muted" style="margin:6px 0;">Print your billing statement and have it signed by the IIRGP admin before paying at the cashier.</p>`;
+        const amended = b.amendments.length ? amendedHtml(b) : '';
         return `
           <div class="rcpBlock" style="border-top:1px solid var(--slate-200); margin-top:14px; padding-top:14px;">
             <div class="row-gap" style="justify-content:space-between;"><b>Billing #${code}</b><b>${peso(b.total_amount)}</b></div>
-            ${status}${form}<div class="row-gap" style="margin-top:10px; flex-wrap:wrap;">${actions}</div><div class="rcpMsg"></div>
+            ${signed}${amended}${status}${form}<div class="row-gap" style="margin-top:10px; flex-wrap:wrap;">${actions}</div><div class="rcpMsg"></div>
           </div>`;
       }).join('')}
     </div>`;
@@ -226,13 +239,14 @@ function renderHistory() {
     const st = b.status === 'paid' ? badge('success', 'Paid')
       : b.receipt_status === 'submitted' ? badge('info', 'Receipt under review')
       : b.receipt_status === 'rejected' ? badge('danger', 'Receipt rejected')
-      : badge('neutral', 'Awaiting receipt');
+      : badge('neutral', b.signed_at ? 'Signed, awaiting receipt' : 'Awaiting receipt');
+    const amd = b.amendments && b.amendments.length ? ' ' + badge('warning', 'Amended') : '';
     return `<tr>
       <td><b>${esc(b.billing_code)}</b></td>
       <td>${fmtDate(b.created_at)}</td>
       <td>${esc(b.semester)}, AY ${esc(b.academic_year)}</td>
       <td>${peso(b.total_amount)}</td>
-      <td>${st}</td>
+      <td>${st}${amd}</td>
       <td class="text-right">${b.has_receipt ? `<button class="btn btn-ghost btn-sm" onclick="viewReceipt('${esc(b.billing_code)}')">${icon('eye', 16)} Receipt</button>` : ''}<button class="btn btn-ghost btn-sm" onclick="printBillingStatement('${esc(b.billing_code)}', this)">${icon('print', 16)} Print</button></td>
     </tr>`;
   }).join('');

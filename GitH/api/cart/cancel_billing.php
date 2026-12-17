@@ -13,6 +13,7 @@ $st->execute([$code, $user['id']]);
 $b = $st->fetch();
 if (!$b) respond(false, 'Billing statement not found.', 404);
 if ($b['status'] === 'paid') respond(false, 'This billing was already approved and can no longer be cancelled.', 409);
+if (!empty($b['signed_at'])) respond(false, 'This billing statement was already signed by the admin, so only the admin can cancel or change it.', 409);
 if ($b['receipt_status'] === 'submitted') respond(false, 'Your receipt for this billing is waiting for review, so it can\'t be cancelled now.', 409);
 
 $db->beginTransaction();
