@@ -56,7 +56,7 @@ function renderAdminShell(active, user) {
     ${link('billing', '/admin/billing.html', 'receipt', 'Billing')}
     ${link('materials', '/admin/materials.html', 'materials', 'Materials')}
     ${link('users', '/admin/users.html', 'users', 'Users')}
-    ${link('sales', '/admin/sales.html', 'sales', 'Sales')}
+    ${link('reports', '/admin/reports.html', 'sales', 'Reports')}
     <div class="sidebar-foot">Learning Asset Subscription and Sales Operation</div>`;
   const who = (user && (user.admin_id || user.full_name)) || 'admin';
   top.innerHTML = `

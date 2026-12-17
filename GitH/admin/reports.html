@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reports — LASSO Admin</title>
+<link rel="icon" type="image/svg+xml" href="/assets/img/logo-mark.svg">
+<link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<div class="admin" id="adminRoot">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="scrim" onclick="toggleAdminNav()"></div>
+  <div class="admin-main">
+    <div class="admin-top" id="adminTop"></div>
+
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Reports</h1>
+        <p class="page-sub">Sales by instructional material and the archive of every paid purchase. Receipts and billing statements are on the <a href="/admin/billing.html">Billing</a> page.</p>
+      </div>
+    </div>
+
+    <div class="tabs" id="reportTabs" role="tablist" style="margin-bottom:20px;">
+      <button class="active" data-tab="sales" role="tab">Sales by material</button>
+      <button data-tab="archive" role="tab">Purchase history archive</button>
+    </div>
+
+    <div id="salesPane">
+    <h2 class="section-title" style="margin:0 0 12px; font-size:20px;">Sales report by instructional material</h2>
+    <div class="report-layout">
+      <aside class="card filter-panel">
+        <h3>Material</h3>
+        <select id="f_material" aria-label="Material"></select>
+
+        <h3>Student</h3>
+        <select id="f_department" aria-label="College"></select>
+        <select id="f_program" aria-label="Program"></select>
+
+        <h3>Material year level</h3>
+        <select id="f_year_level" aria-label="Year level"></select>
+
+        <h3>Purchased during</h3>
+        <select id="f_semester" aria-label="Term"></select>
+        <select id="f_academic_year" aria-label="Academic year"></select>
+        <label for="f_date_from">From</label><input type="date" id="f_date_from">
+        <label for="f_date_to">To</label><input type="date" id="f_date_to">
+
+        <button class="btn btn-primary" id="applyBtn" onclick="loadReport()">Apply filters</button>
+        <button class="btn btn-outline" id="resetBtn" onclick="resetFilters()">Reset</button>
+        <button class="btn btn-accent" id="printBtn" onclick="printReport()"><span id="printIcon"></span> Print report</button>
+      </aside>
+
+      <section>
+        <div class="summary-tiles">
+          <div class="stat"><div class="stat-label">Subscriptions sold</div><div class="stat-value" id="summarySubs">0</div></div>
+          <div class="stat"><div class="stat-label">Total revenue</div><div class="stat-value" id="summaryRevenue">₱0.00</div></div>
+          <div class="stat"><div class="stat-label">Active only</div><div class="stat-value" style="font-size:20px; padding-top:6px;" id="summaryActive">—</div></div>
+        </div>
+
+        <div class="card flush">
+          <div class="table-wrap"><table>
+            <thead><tr><th>Instructional material</th><th>Subscribers</th><th>Active</th><th>Expired</th><th>Price / sub</th><th>Revenue</th><th>% of total</th></tr></thead>
+            <tbody id="reportBody"></tbody>
+          </table></div>
+          <div style="padding:12px 24px; border-top:1px solid var(--slate-200); display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <span class="muted small" id="reportCount"></span>
+            <button class="link-btn hidden" id="reportToggle"></button>
+          </div>
+        </div>
+        <p class="muted small" id="generatedAt" style="margin-bottom:20px;"></p>
+
+        <div class="card flush">
+          <div class="card-head"><h2>Author revenue</h2><span class="muted small">Currently active subscriptions only — drops as subscriptions expire</span></div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Author</th><th>Active subscriptions</th><th>Active revenue</th></tr></thead>
+            <tbody id="authorRankingBody"></tbody>
+          </table></div>
+        </div>
+      </section>
+    </div>
+    </div>
+
+    <div id="archivePane" class="hidden">
+      <h2 class="section-title" style="margin:0 0 4px; font-size:20px;">Purchase history archive</h2>
+      <p class="muted small" style="margin:0 0 14px;">Every approved purchase, kept after the subscriptions expire. Grouped by academic year and term.</p>
+      <div class="report-layout">
+        <aside class="card filter-panel">
+          <h3>Term</h3>
+          <select id="a_academic_year" aria-label="Academic year"></select>
+          <select id="a_semester" aria-label="Term"></select>
+          <h3>Student</h3>
+          <select id="a_department" aria-label="College"></select>
+          <select id="a_program" aria-label="Program"></select>
+          <label for="a_q">Name, student ID, billing or OR no.</label>
+          <input type="search" id="a_q" placeholder="Search…" autocomplete="off">
+          <button class="btn btn-primary" id="a_apply" onclick="loadArchive()">Apply filters</button>
+          <button class="btn btn-outline" onclick="resetArchive()">Reset</button>
+          <button class="btn btn-accent" id="a_print" onclick="printArchive()"><span id="a_printIcon"></span> Print archive</button>
+          <button class="btn btn-outline" id="a_csv" onclick="downloadArchiveCsv()">Download CSV</button>
+        </aside>
+        <section>
+          <div class="summary-tiles">
+            <div class="stat"><div class="stat-label">Paid billings</div><div class="stat-value" id="a_billings">0</div></div>
+            <div class="stat"><div class="stat-label">Materials bought</div><div class="stat-value" id="a_materials">0</div></div>
+            <div class="stat"><div class="stat-label">Total collected</div><div class="stat-value" id="a_total">₱0.00</div></div>
+          </div>
+          <div class="card flush">
+            <div class="card-head"><h2>By term</h2><span class="muted small">Click a term to see only its purchases</span></div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Academic year</th><th>Term</th><th>Billings</th><th>Materials</th><th>Total</th></tr></thead>
+              <tbody id="a_termsBody"></tbody>
+            </table></div>
+          </div>
+          <div class="card flush">
+            <div class="card-head"><h2>Purchases</h2><span class="muted small" id="a_count"></span></div>
+            <div class="table-wrap"><table>
+              <thead><tr><th>Paid on</th><th>Billing</th><th>Student</th><th>Term</th><th>Materials</th><th>OR no.</th><th>Approved by</th><th class="text-right">Amount</th></tr></thead>
+              <tbody id="a_body"></tbody>
+            </table></div>
+          </div>
+          <p class="muted small" id="a_generated"></p>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/ui.js"></script>
+<script>
+let refs = { departments: [], programs: [] }, lastReport = null;
+let showAllReport = false;
+const REPORT_LIMIT = 5;
+
+async function init() {
+  const user = await requireAuth('admin');
+  renderAdminShell('reports', user);
+  document.getElementById('printIcon').innerHTML = icon('print', 16);
+  document.getElementById('a_printIcon').innerHTML = icon('print', 16);
+  await loadFilterOptions();
+  fillArchiveFilters();
+  if (new URLSearchParams(location.search).get('tab') === 'archive') showTab('archive');
+  await loadReport();
+}
+
+/* =============== tabs =============== */
+let archiveLoaded = false;
+function showTab(tab) {
+  document.querySelectorAll('#reportTabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.getElementById('salesPane').classList.toggle('hidden', tab !== 'sales');
+  document.getElementById('archivePane').classList.toggle('hidden', tab !== 'archive');
+  history.replaceState(null, '', tab === 'archive' ? '?tab=archive' : location.pathname);
+  if (tab === 'archive' && !archiveLoaded) { archiveLoaded = true; loadArchive(); }
+}
+document.getElementById('reportTabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); });
+
+/* =============== purchase history archive =============== */
+let lastArchive = null;
+function fillArchiveFilters() {
+  const copy = (from, to, first) => {
+    const src = document.getElementById(from), dst = document.getElementById(to);
+    dst.innerHTML = src.innerHTML; if (first) dst.options[0].textContent = first;
+  };
+  copy('f_academic_year', 'a_academic_year'); copy('f_semester', 'a_semester', 'All terms');
+  copy('f_department', 'a_department'); copy('f_program', 'a_program');
+  document.getElementById('a_department').addEventListener('change', () => {
+    const d = document.getElementById('a_department').value, sel = document.getElementById('a_program');
+    const progs = refs.programs.filter(p => d === '0' || p.department_id == d);
+    sel.innerHTML = `<option value="0">All programs</option>` + progs.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  });
+  document.getElementById('a_q').addEventListener('keydown', e => { if (e.key === 'Enter') loadArchive(); });
+}
+function archiveParams() {
+  return new URLSearchParams({
+    academic_year: document.getElementById('a_academic_year').value, semester: document.getElementById('a_semester').value,
+    department_id: document.getElementById('a_department').value, program_id: document.getElementById('a_program').value,
+    q: document.getElementById('a_q').value.trim(),
+  });
+}
+async function loadArchive() {
+  const r = await apiGet('/admin/purchase_archive.php?' + archiveParams().toString());
+  const body = document.getElementById('a_body');
+  if (!r.success) { body.innerHTML = `<tr><td colspan="8" class="muted">${esc(r.message)}</td></tr>`; return; }
+  lastArchive = r;
+  document.getElementById('a_billings').textContent = r.summary.billings;
+  document.getElementById('a_materials').textContent = r.summary.materials;
+  document.getElementById('a_total').textContent = peso(r.summary.total);
+  document.getElementById('a_generated').textContent = `Generated ${r.generated_at}` + (r.truncated ? ' · showing the newest 2,000 only; narrow the filters to see older ones' : '');
+  document.getElementById('a_termsBody').innerHTML = r.terms.length ? r.terms.map(t => `
+    <tr class="clickable" onclick="pickTerm('${esc(t.academic_year)}', '${esc(t.semester)}')" style="cursor:pointer;" title="Show only ${esc(t.semester)}, AY ${esc(t.academic_year)}">
+      <td>${esc(t.academic_year)}</td><td>${esc(t.semester)}</td><td>${t.billings}</td><td>${t.materials}</td><td><b>${peso(t.total)}</b></td></tr>`).join('')
+    : '<tr><td colspan="5" class="muted">No paid purchases for these filters.</td></tr>';
+  document.getElementById('a_count').textContent = r.billings.length ? `${r.billings.length} billing${r.billings.length === 1 ? '' : 's'}, newest first` : '';
+  body.innerHTML = r.billings.length ? r.billings.map(b => `
+    <tr>
+      <td>${fmtDate(b.paid_at)}</td>
+      <td><b>${esc(b.billing_code)}</b>${b.amendments ? ' ' + badge('warning', 'Amended') : ''}</td>
+      <td>${esc(b.student_name)}<div class="muted small">${esc(b.student_id_number)} · ${esc(b.program || '—')}</div></td>
+      <td>${esc(b.semester)}<div class="muted small">AY ${esc(b.academic_year)}</div></td>
+      <td>${b.items.map(i => `<div class="small">${esc(i.title)} <span class="muted">${peso(i.price)}</span></div>`).join('')}</td>
+      <td>${esc(b.receipt_number || '—')}</td>
+      <td>${esc(b.approved_by || '—')}</td>
+      <td class="text-right"><b>${peso(b.total_amount)}</b></td>
+    </tr>`).join('') : '<tr><td colspan="8" class="muted">No paid purchases for these filters.</td></tr>';
+}
+function pickTerm(ay, sem) {
+  document.getElementById('a_academic_year').value = ay; document.getElementById('a_semester').value = sem; loadArchive();
+}
+function resetArchive() {
+  ['a_academic_year', 'a_semester', 'a_department', 'a_program'].forEach(id => { const el = document.getElementById(id); el.value = el.options[0].value; });
+  document.getElementById('a_department').dispatchEvent(new Event('change'));
+  document.getElementById('a_q').value = ''; loadArchive();
+}
+function archiveFilterLines() {
+  const sel = (id) => document.getElementById(id).selectedOptions[0].text, p = archiveParams();
+  return [p.get('academic_year') ? `Academic Year: ${p.get('academic_year')}` : null, p.get('semester') ? `Term: ${p.get('semester')}` : null,
+    p.get('department_id') !== '0' ? `College: ${sel('a_department')}` : null, p.get('program_id') !== '0' ? `Program: ${sel('a_program')}` : null,
+    p.get('q') ? `Search: ${p.get('q')}` : null].filter(Boolean);
+}
+function printArchive() {
+  if (!lastArchive) return;
+  const r = lastArchive, lines = archiveFilterLines();
+  const terms = r.terms.map(t => `<tr><td>${esc(t.academic_year)}</td><td>${esc(t.semester)}</td><td style="text-align:right;">${t.billings}</td><td style="text-align:right;">${t.materials}</td><td style="text-align:right;">${peso(t.total)}</td></tr>`).join('');
+  const rows = r.billings.map(b => `<tr><td>${fmtDate(b.paid_at)}</td><td>${esc(b.billing_code)}</td><td>${esc(b.student_name)}<br><small>${esc(b.student_id_number)} · ${esc(b.program || '—')}</small></td>
+      <td>${esc(b.semester)}<br><small>AY ${esc(b.academic_year)}</small></td><td>${b.items.map(i => esc(i.title)).join('<br>')}</td><td>${esc(b.receipt_number || '—')}</td><td style="text-align:right;">${peso(b.total_amount)}</td></tr>`).join('');
+  const win = window.open('', '_blank', 'width=1000,height=900');
+  win.document.write(`<html><head><title>LASSO Purchase History Archive</title>
+    <style>body{font-family:Arial,sans-serif;padding:30px;color:#111}h1{color:#4338ca;margin-bottom:2px}h2{font-size:1rem;margin:22px 0 0}
+    .meta{color:#555;font-size:.85rem;margin-bottom:8px}table{width:100%;border-collapse:collapse;margin-top:10px}
+    th,td{border:1px solid #ccc;padding:6px 8px;font-size:.8rem;vertical-align:top}th{background:#4338ca;color:#fff;text-align:left}
+    tfoot td{font-weight:800;background:#f3f4f6}small{color:#555}</style></head><body>
+    <h1>Purchase History Archive</h1>
+    <div class="meta">LASSO — Learning Asset Subscription and Sales Operation · ISAT U IIRGP</div>
+    <div class="meta">Generated ${esc(r.generated_at)}</div>
+    <div class="meta">${lines.length ? esc(lines.join(' · ')) : 'All paid purchases'}</div>
+    <h2>By term</h2>
+    <table><thead><tr><th>Academic year</th><th>Term</th><th>Billings</th><th>Materials</th><th>Total</th></tr></thead><tbody>${terms || '<tr><td colspan="5">None</td></tr>'}</tbody>
+      <tfoot><tr><td colspan="2">Total</td><td style="text-align:right;">${r.summary.billings}</td><td style="text-align:right;">${r.summary.materials}</td><td style="text-align:right;">${peso(r.summary.total)}</td></tr></tfoot></table>
+    <h2>Purchases</h2>
+    <table><thead><tr><th>Paid on</th><th>Billing</th><th>Student</th><th>Term</th><th>Materials</th><th>OR no.</th><th>Amount</th></tr></thead><tbody>${rows || '<tr><td colspan="7">None</td></tr>'}</tbody>
+      <tfoot><tr><td colspan="6">Total collected</td><td style="text-align:right;">${peso(r.summary.total)}</td></tr></tfoot></table>
+    </body></html>`);
+  win.document.close(); win.focus(); win.print();
+}
+function downloadArchiveCsv() {
+  if (!lastArchive) return;
+  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const head = ['Paid on', 'Billing code', 'Student', 'Student ID', 'College', 'Program', 'Academic year', 'Term', 'Materials', 'OR number', 'Approved by', 'Amount'];
+  const lines = lastArchive.billings.map(b => [String(b.paid_at).slice(0, 10), b.billing_code, b.student_name, b.student_id_number, b.college, b.program,
+    b.academic_year, b.semester, b.items.map(i => i.title).join('; '), b.receipt_number, b.approved_by, b.total_amount.toFixed(2)].map(q).join(','));
+  const blob = new Blob(['\ufeff' + [head.map(q).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `lasso-purchase-archive-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* =============== sales report =============== */
+async function loadFilterOptions() {
+  const [r1, r2, r3] = await Promise.all([
+    apiGet('/reference_data.php'), apiGet('/admin/report_filters.php'), apiGet('/admin/materials_list.php?status=all'),
+  ]);
+  const opt = (v, l) => `<option value="${esc(v)}">${esc(l)}</option>`;
+  if (r1.success) {
+    refs = r1;
+    document.getElementById('f_department').innerHTML = opt(0, 'All colleges') + r1.departments.map(d => opt(d.id, d.name)).join('');
+    document.getElementById('f_program').innerHTML = opt(0, 'All programs') + r1.programs.map(p => opt(p.id, p.name)).join('');
+  }
+  document.getElementById('f_year_level').innerHTML = opt(0, 'All year levels') + YEAR_TAGS.map(([v, l]) => opt(v, l)).join('');
+  if (r2.success) {
+    document.getElementById('f_semester').innerHTML = opt('', 'All terms') + r2.semesters.map(x => opt(x, x)).join('');
+    document.getElementById('f_academic_year').innerHTML = opt('', 'All academic years') + r2.academic_years.map(y => opt(y, y)).join('');
+  }
+  if (r3.success) document.getElementById('f_material').innerHTML = opt(0, 'All materials') + r3.materials.map(m => opt(m.id, m.title)).join('');
+}
+
+function resetFilters() {
+  ['f_material', 'f_department', 'f_program', 'f_year_level', 'f_semester', 'f_academic_year'].forEach(id => {
+    const el = document.getElementById(id); el.value = el.options[0].value;
+  });
+  document.getElementById('f_date_from').value = ''; document.getElementById('f_date_to').value = '';
+  loadReport();
+}
+
+function currentFilterParams() {
+  return new URLSearchParams({
+    material_id: document.getElementById('f_material').value, department_id: document.getElementById('f_department').value,
+    program_id: document.getElementById('f_program').value, year_level: document.getElementById('f_year_level').value,
+    semester: document.getElementById('f_semester').value, academic_year: document.getElementById('f_academic_year').value,
+    date_from: document.getElementById('f_date_from').value, date_to: document.getElementById('f_date_to').value,
+  });
+}
+
+async function loadReport() {
+  const r = await apiGet(`/admin/sales_report.php?${currentFilterParams().toString()}`);
+  if (!r.success) { document.getElementById('reportBody').innerHTML = `<tr><td colspan="7" class="muted">${esc(r.message)}</td></tr>`; return; }
+  lastReport = r;
+  showAllReport = false;
+  document.getElementById('summarySubs').textContent = r.summary.total_subscriptions;
+  document.getElementById('summaryRevenue').textContent = peso(r.summary.total_revenue);
+  document.getElementById('summaryActive').textContent = `${r.summary.active} subscribers · ${peso(r.summary.active_revenue)}`;
+  document.getElementById('generatedAt').textContent = `Generated ${r.generated_at}`;
+  renderReport();
+
+  document.getElementById('authorRankingBody').innerHTML = r.author_ranking.length
+    ? r.author_ranking.map(a => `<tr><td>${esc(a.author_name)}</td><td>${a.active_subscriptions}</td><td>${peso(a.active_revenue)}</td></tr>`).join('')
+    : '<tr><td colspan="3" class="muted">No active subscriptions yet.</td></tr>';
+}
+
+function renderReport() {
+  const rows = lastReport.report, body = document.getElementById('reportBody');
+  const shown = showAllReport ? rows : rows.slice(0, REPORT_LIMIT);
+  body.innerHTML = shown.length ? shown.map(x => `
+    <tr>
+      <td><b>${esc(x.title)}</b><div class="muted small">${esc(x.author_name || '—')} · ${esc(x.subject_code || x.material_code)}</div></td>
+      <td>${x.subscribers}</td>
+      <td>${badge('success', x.active)}</td>
+      <td>${x.expired ? badge('danger', x.expired) : '<span class="muted">0</span>'}</td>
+      <td>${peso(x.price)}</td>
+      <td><b>${peso(x.revenue)}</b></td>
+      <td style="min-width:120px;"><div class="small" style="font-weight:600;">${x.share}%</div><div class="progress" style="height:6px; margin-top:4px;"><span style="width:${Math.min(100, x.share)}%;"></span></div></td>
+    </tr>`).join('') : '<tr><td colspan="7" class="muted">No matching sales for these filters.</td></tr>';
+  document.getElementById('reportCount').textContent = rows.length
+    ? `Showing ${shown.length} of ${rows.length} material${rows.length === 1 ? '' : 's'}, sorted by revenue` : '';
+  const tg = document.getElementById('reportToggle');
+  tg.classList.toggle('hidden', rows.length <= REPORT_LIMIT);
+  tg.textContent = showAllReport ? 'Show top 5' : `Show all ${rows.length}`;
+}
+document.getElementById('reportToggle').addEventListener('click', () => { showAllReport = !showAllReport; renderReport(); });
+
+// The printed copy covers ACTIVE subscriptions only — expired ones are left out.
+function printReport() {
+  if (!lastReport) return;
+  const f = lastReport.filters_applied, sel = (id) => document.getElementById(id).selectedOptions[0].text;
+  const filterLines = [
+    f.material_id ? `Material: ${sel('f_material')}` : null, f.department_id ? `College: ${sel('f_department')}` : null,
+    f.program_id ? `Program: ${sel('f_program')}` : null, f.year_level ? `Year Level: ${f.year_level}` : null,
+    f.semester ? `Term purchased: ${f.semester}` : null, f.academic_year ? `Academic Year: ${f.academic_year}` : null,
+    f.date_from ? `From: ${f.date_from}` : null, f.date_to ? `To: ${f.date_to}` : null,
+  ].filter(Boolean);
+
+  const rows = lastReport.report.filter(r => r.active > 0);
+  const sum = lastReport.summary, expiredLeft = sum.expired;
+  const totalActive = rows.reduce((n, r) => n + r.active, 0);
+  const html = rows.map(r => `<tr>
+      <td>${esc(r.title)}<br><small>${esc(r.author_name || '—')} · ${esc(r.subject_code || r.material_code)}</small></td>
+      <td style="text-align:right;">${r.active}</td><td style="text-align:right;">${peso(r.price)}</td>
+      <td style="text-align:right;">${peso(r.active_revenue)}</td><td style="text-align:right;">${r.active_share}%</td></tr>`).join('');
+
+  const win = window.open('', '_blank', 'width=900,height=900');
+  win.document.write(`
+    <html><head><title>LASSO Sales Report</title>
+    <style>
+      body { font-family: Arial, sans-serif; padding: 30px; color: #111; }
+      h1 { color: #4338ca; margin-bottom: 2px; }
+      .meta { color: #555; font-size: .85rem; margin-bottom: 12px; }
+      table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+      th, td { border: 1px solid #ccc; padding: 7px 9px; font-size: .85rem; vertical-align: top; }
+      th { background: #4338ca; color: #fff; text-align: left; }
+      tfoot td { font-weight: 800; background: #f3f4f6; }
+      small { color: #555; }
+    </style></head><body>
+    <h1>LASSO Sales Report</h1>
+    <div class="meta">Sales by instructional material · Generated: ${esc(lastReport.generated_at)} · Active subscriptions only${expiredLeft ? ` (${expiredLeft} expired subscription(s) not included)` : ''}</div>
+    <div><b>Filters applied:</b> ${filterLines.length ? esc(filterLines.join(' | ')) : 'None (all data)'}</div>
+    <table>
+      <thead><tr><th>Instructional material</th><th style="text-align:right;">Active subscribers</th><th style="text-align:right;">Price / sub</th><th style="text-align:right;">Revenue</th><th style="text-align:right;">% of total</th></tr></thead>
+      <tbody>${html || '<tr><td colspan="5">No active subscriptions match these filters.</td></tr>'}</tbody>
+      <tfoot><tr><td>Total</td><td style="text-align:right;">${totalActive}</td><td></td><td style="text-align:right;">${peso(sum.active_revenue)}</td><td></td></tr></tfoot>
+    </table></body></html>`);
+  win.document.close(); win.focus(); win.print();
+}
+
+init();
+</script>
+</body>
+</html>
