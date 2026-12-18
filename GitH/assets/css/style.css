@@ -322,8 +322,14 @@ body.reg { background: var(--slate-50); }
 /* ---------- reader ---------- */
 .reader { position: fixed; inset: 0; z-index: 90; background: #0f172a; display: none; flex-direction: column; }
 .reader.open { display: flex; }
-.reader-bar { display: flex; align-items: center; gap: 14px; padding: 12px 24px; background: var(--surface); border-bottom: 1px solid var(--slate-200); }
-.reader-bar .title { font-weight: 600; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reader-bar { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; grid-template-areas: "back title pages" "meta meta meta"; align-items: center; gap: 4px 12px; padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--slate-200); }
+.reader-back { grid-area: back; width: 44px; height: 44px; }
+.reader-bar .title { grid-area: title; text-align: center; font-weight: 600; font-size: 15px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.reader-pages-btn { grid-area: pages; width: 44px; height: 44px; }
+.reader-meta { grid-area: meta; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 14px; }
+@media (min-width: 761px) {   /* desktop: one row — back · centred title · page info */
+  .reader-bar { grid-template-columns: 44px minmax(0, 1fr) auto; grid-template-areas: "back title meta"; padding: 10px 24px; }
+}
 .reader-stage { flex: 1; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 24px; scroll-behavior: auto; }
 .reader-body { flex: 1; display: flex; min-height: 0; position: relative; }
 .reader-thumbs { width: 168px; flex-shrink: 0; overflow-y: auto; padding: 16px 12px; background: #111827; border-right: 1px solid #1f2937; display: flex; flex-direction: column; gap: 14px; }
@@ -343,10 +349,12 @@ body.reg { background: var(--slate-50); }
 .reader-pages-btn { display: none; }
 @media (max-width: 760px) {
   .reader-pages-btn { display: inline-flex; }
-  .reader-thumbs { position: absolute; top: 0; bottom: 0; left: 0; z-index: 2; transform: translateX(-100%); transition: transform .2s; box-shadow: 4px 0 20px rgba(0, 0, 0, .4); }
+  /* the page list slides in from the right, under the menu button */
+  .reader-thumbs { position: absolute; top: 0; bottom: 0; right: 0; left: auto; z-index: 2; transform: translateX(100%); transition: transform .2s; box-shadow: -4px 0 20px rgba(0, 0, 0, .4); }
   .reader.thumbs-open .reader-thumbs { transform: none; }
   .reader-stage { padding: 12px; gap: 12px; }
-  .reader-bar { padding: 10px 12px; gap: 8px; flex-wrap: wrap; }
+  .reader-bar { padding: 6px 8px; }
+  .reader-meta .protected-note { display: none; }
 }
 .reader-stage img, .reader-stage canvas, .viewer-page-img { max-width: 100%; height: auto; border-radius: 8px; background: #fff; user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .reader-foot { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px; padding: 12px; background: var(--surface); border-top: 1px solid var(--slate-200); }
@@ -656,3 +664,8 @@ body.sheet-open { overflow: hidden; }
   .mcard.admin-card .kebab-btn:active { background: var(--slate-100); }
   .subject-group .grid { gap: 10px; }
 }
+
+/* long titles without spaces (e.g. file names) wrap instead of running under the ⋮ button */
+.mcard-title, .mcard-meta { overflow-wrap: anywhere; min-width: 0; }
+.mcard.admin-card .mcard-body { min-width: 0; }
+@media (min-width: 641px) { .mcard.admin-card .mcard-title { padding-right: 4px; } }

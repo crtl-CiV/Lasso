@@ -377,15 +377,18 @@ function openPageReader(opts) {
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', `Reading ${m.title}`);
   el.innerHTML = `
     <div class="reader-bar">
-      <button class="btn btn-outline btn-sm" onclick="closePageReader()">${icon('back', 16)} ${esc(opts.backLabel || 'Back')}</button>
-      <button class="btn btn-ghost btn-sm reader-pages-btn" onclick="document.getElementById('pageReader').classList.toggle('thumbs-open')" aria-label="Show page list">${icon('menu', 16)} Pages</button>
-      <div class="title">${esc(m.title)}${opts.preview ? ' <span class="badge badge-warning">Preview</span>' : ''}</div>
-      <div class="muted small" id="rdPos"></div>
-      ${opts.track ? '<div class="muted small" id="rdPct"></div>' : ''}
-      <span class="protected-note small">${icon('lock', 14)} Protected · copying, download and print disabled</span>
+      <button class="iconbtn reader-back" onclick="closePageReader()" aria-label="${esc(opts.backLabel || 'Back')}" title="${esc(opts.backLabel || 'Back')}">${icon('back', 22)}</button>
+      <div class="title" title="${esc(m.title)}">${esc(m.title)}${opts.preview ? ' <span class="badge badge-warning">Preview</span>' : ''}</div>
+      <button class="iconbtn reader-pages-btn" aria-label="Page list" aria-expanded="false" aria-controls="rdThumbs" title="Page list"
+        onclick="const r = document.getElementById('pageReader'); this.setAttribute('aria-expanded', r.classList.toggle('thumbs-open'))">${icon('menu', 22)}</button>
+      <div class="reader-meta">
+        <span class="muted small" id="rdPos"></span>
+        ${opts.track ? '<span class="muted small" id="rdPct"></span>' : ''}
+        <span class="protected-note small">${icon('lock', 14)} Protected · copying, download and print disabled</span>
+      </div>
     </div>
     <div class="reader-body">
-      <nav class="reader-thumbs" aria-label="Pages">
+      <nav class="reader-thumbs" id="rdThumbs" aria-label="Pages">
         ${pages.map(p => `<button type="button" class="rthumb" data-page="${p}" aria-label="Go to page ${p}">
           <span class="rthumb-img"><canvas class="protected" data-page="${p}" data-thumb="1" aria-hidden="true"></canvas></span><span class="rthumb-no">${p}</span></button>`).join('')}
       </nav>
@@ -398,6 +401,7 @@ function openPageReader(opts) {
   document.body.style.overflow = 'hidden';
   const stage = el.querySelector('#rdStage'), thumbsNav = el.querySelector('.reader-thumbs');
   const state = _reader = { el, timers: {}, done: new Set(), visible: new Map(), current: null, observers: [], onClose: opts.onClose };
+  pushLayer(_readerLayer);           // phone Back closes the reader instead of leaving the page
 
   // Pages are fetched with a 5-minute link tied to this login and painted onto <canvas>, so there is
   // no image file in the page for "Save page as" or downloader extensions to pick up.
@@ -508,8 +512,10 @@ async function drawOnCanvas(cv, blob) {
     } finally { URL.revokeObjectURL(url); }
   } catch (e) { return false; }
 }
-function closePageReader(silent) {
+function _readerLayer(fromBack) { if (fromBack) closePageReader(false, true); }
+function closePageReader(silent, fromBack) {
   const st = _reader; if (!st) return;
+  if (!fromBack) popLayer(_readerLayer);
   Object.values(st.timers).forEach(clearTimeout);
   st.observers.forEach(o => o.disconnect());
   document.removeEventListener('keydown', st.el._keys);
