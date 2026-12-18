@@ -50,23 +50,72 @@ function renderAdminShell(active, user) {
   const side = document.getElementById('sidebar'), top = document.getElementById('adminTop');
   if (!side || !top) return;
   const link = (key, href, ic, label) => `<a class="navlink ${active === key ? 'active' : ''}" href="${href}">${icon(ic, 20)} ${label}</a>`;
+  const who = (user && (user.admin_id || user.full_name)) || 'admin';
+  const name = (user && user.full_name) || who;
   side.innerHTML = `
     ${brandHtml('/admin/dashboard.html')}
+    <div class="side-account">
+      <span class="avatar">${esc(initials(name))}</span>
+      <span class="side-account-text"><b>${esc(name)}</b><span>${esc(who)} · Administrator</span></span>
+      <button class="iconbtn side-close" onclick="toggleAdminNav(false)" aria-label="Close menu">${icon('x', 20)}</button>
+    </div>
     ${link('dashboard', '/admin/dashboard.html', 'dashboard', 'Dashboard')}
     ${link('billing', '/admin/billing.html', 'receipt', 'Billing')}
     ${link('materials', '/admin/materials.html', 'materials', 'Materials')}
     ${link('users', '/admin/users.html', 'users', 'Users')}
     ${link('reports', '/admin/reports.html', 'sales', 'Reports')}
+    <button class="navlink side-logout" onclick="confirmLogout()">${icon('logout', 20)} Log out</button>
     <div class="sidebar-foot">Learning Asset Subscription and Sales Operation</div>`;
-  const who = (user && (user.admin_id || user.full_name)) || 'admin';
+  // phones: logo (to Dashboard) on the left, menu button on the right; desktop: account + log out
   top.innerHTML = `
-    <button class="iconbtn nav-toggle" aria-label="Menu" onclick="toggleAdminNav()">${icon('menu')}</button>
-    <div class="row-gap">
+    <span class="top-brand">${brandHtml('/admin/dashboard.html')}</span>
+    <button class="iconbtn nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar" onclick="toggleAdminNav()">${icon('menu')}</button>
+    <div class="row-gap top-account">
       <span class="account"><span class="avatar">${esc(initials(user && user.full_name || who))}</span>${esc(who)}</span>
       <button class="iconbtn" onclick="confirmLogout()" title="Log out" aria-label="Log out">${icon('logout', 20)}</button>
     </div>`;
 }
-function toggleAdminNav() { document.getElementById('adminRoot').classList.toggle('nav-open'); }
+function toggleAdminNav(force) {
+  const root = document.getElementById('adminRoot'); if (!root) return;
+  const open = root.classList.toggle('nav-open', force);
+  const btn = document.querySelector('.admin-top .nav-toggle'); if (btn) btn.setAttribute('aria-expanded', open);
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.querySelector('.admin.nav-open')) toggleAdminNav(false); });
+
+/* On phones, admin tables turn into one card per row; each cell is labelled with its column name. */
+function labelAdminTables() {
+  document.querySelectorAll('.admin-main table').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim());
+    if (!heads.length) return;
+    t.classList.add('stackable');
+    t.querySelectorAll('tbody tr, tfoot tr').forEach(tr => {
+      let col = 0;
+      [...tr.children].forEach(td => {
+        const span = +(td.getAttribute('colspan') || 1);
+        td.setAttribute('data-label', span > 1 ? '' : (heads[col] || ''));
+        col += span;
+      });
+    });
+  });
+}
+let _labelQueued = false;
+new MutationObserver(() => {
+  if (_labelQueued) return; _labelQueued = true;
+  requestAnimationFrame(() => { _labelQueued = false; labelAdminTables(); });
+}).observe(document.documentElement, { childList: true, subtree: true });
+
+/* Phones: filter panels fold behind a "Filters" button so the results come first. */
+function foldFilterPanels() {
+  document.querySelectorAll('.admin-main .filter-panel:not([data-fold])').forEach(panel => {
+    panel.setAttribute('data-fold', '1');
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'filter-fold-btn'; btn.setAttribute('aria-expanded', 'false');
+    btn.innerHTML = `${icon('filter', 18)}<span>Filters</span>${icon('chevron-down', 18)}`;
+    btn.addEventListener('click', () => { const open = panel.classList.toggle('fold-open'); btn.setAttribute('aria-expanded', open); });
+    panel.prepend(btn);
+  });
+}
+document.addEventListener('DOMContentLoaded', foldFilterPanels);
 
 /* ---------------- modal ---------------- */
 function ensureModal() {
