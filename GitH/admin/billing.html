@@ -52,7 +52,7 @@
           <button data-stage="all" role="tab">All pending<span class="count" id="cnt_all"></span></button>
         </div>
       </div>
-      <div class="table-wrap" style="margin-top:12px;"><table>
+      <div class="table-wrap" style="margin-top:12px;"><table data-cards="title,meta:receipt,amount,hide,status,actions">
         <thead><tr><th>Student</th><th>Billing code</th><th>Amount</th><th>Term</th><th>Status</th><th></th></tr></thead>
         <tbody id="pendingBody"></tbody>
       </table></div>
@@ -60,7 +60,7 @@
 
     <div class="card flush">
       <div class="card-head"><h2>Approved history</h2><span class="muted small">Every approved subscription and who approved it</span></div>
-      <div class="table-wrap"><table>
+      <div class="table-wrap"><table data-cards="title,meta:clock,hide,hide,amount,meta:receipt,hide,actions">
         <thead><tr><th>Billing</th><th>Approved</th><th>Term</th><th>Materials &amp; access</th><th>Amount</th><th>OR no.</th><th>Approved by</th><th></th></tr></thead>
         <tbody id="billingHistoryBody"></tbody>
       </table></div>

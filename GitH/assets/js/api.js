@@ -57,7 +57,9 @@ function toast(msg, type = 'info') {
   if (!el) {
     el = document.createElement('div');
     el.id = '__toast';
-    el.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:999;padding:12px 20px;border-radius:8px;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(15,23,42,.25);transition:opacity .3s;';
+    el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+    // never blocks taps (it used to sit invisibly over buttons at the bottom of the screen)
+    el.style.cssText = 'position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:999;padding:12px 20px;border-radius:8px;font-size:14px;font-weight:600;box-shadow:0 8px 24px rgba(15,23,42,.25);transition:opacity .3s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center;';
     document.body.appendChild(el);
   }
   const colors = { info: '#4f46e5', success: '#16a34a', error: '#dc2626' };
@@ -66,7 +68,8 @@ function toast(msg, type = 'info') {
   el.textContent = msg;
   el.style.opacity = '1';
   clearTimeout(el._t);
-  el._t = setTimeout(() => { el.style.opacity = '0'; }, 2800);
+  el.style.visibility = 'visible';
+  el._t = setTimeout(() => { el.style.opacity = '0'; setTimeout(() => { if (el.style.opacity === '0') el.style.visibility = 'hidden'; }, 320); }, 2800);
 }
 
 /** Guards a page: redirects to login if not authenticated as an allowed role.

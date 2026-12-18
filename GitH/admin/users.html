@@ -28,10 +28,23 @@
         <button data-tab="admins">Administrators<span class="count" id="cAdmins"></span></button>
         <button data-tab="requests">Profile requests<span class="count" id="cRequests"></span></button>
       </div>
-      <div class="search" style="margin-left:auto; max-width:320px;" id="searchBox">
+    </div>
+    <div class="report-toolbar" id="searchBox">
+      <div class="search">
         <span id="searchIcon"></span>
         <input type="text" id="search" placeholder="Search name, ID or email…" aria-label="Search">
       </div>
+      <button class="btn btn-outline filter-btn" id="filterBtn" type="button">Filter</button>
+    </div>
+    <div class="filter-fields" id="userFilters" hidden>
+      <label for="u_college">College</label><select id="u_college"></select>
+      <label for="u_program">Program</label><select id="u_program"></select>
+      <div class="form-row">
+        <div><label for="u_year">Year level</label><select id="u_year"><option value="">All year levels</option><option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option><option>5th Year</option></select></div>
+        <div><label for="u_status">Student status</label><select id="u_status"><option value="">Regular and Irregular</option><option>Regular</option><option>Irregular</option></select></div>
+      </div>
+      <label for="u_account">Account</label>
+      <select id="u_account"><option value="">Active and trashed</option><option value="active">Active</option><option value="trashed">Trashed</option></select>
     </div>
 
     <div class="card flush">
@@ -45,7 +58,7 @@
 <script>
 // Same list the server accepts (bootstrap.php ADMIN_POSITIONS)
 const ADMIN_POSITIONS = ['Head Administrator', 'Administrator', 'Cashier', 'Accounting Staff', 'IM Coordinator', 'Faculty', 'Staff'];
-let tab = 'students', students = [], admins = [], requests = [];
+let tab = 'students', students = [], admins = [], requests = [], refs = { departments: [], programs: [] }, userFilter = null;
 const subsData = {};
 
 async function init() {
@@ -58,9 +71,21 @@ async function init() {
     const b = e.target.closest('button'); if (!b) return;
     tab = b.dataset.tab;
     document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('active', x === b));
-    document.getElementById('searchBox').style.visibility = tab === 'requests' ? 'hidden' : 'visible';
+    document.getElementById('searchBox').style.display = tab === 'requests' ? 'none' : '';
+    document.getElementById('filterBtn').hidden = tab !== 'students';   // the filters are about students
     render();
   });
+  const rd = await apiGet('/reference_data.php'); if (rd.success) refs = rd;
+  const fillPrograms = () => {
+    const d = document.getElementById('u_college').value;
+    document.getElementById('u_program').innerHTML = '<option value="">All programs</option>' +
+      refs.programs.filter(p => !d || p.department_id == d).map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  };
+  document.getElementById('u_college').innerHTML = '<option value="">All colleges</option>' + refs.departments.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
+  document.getElementById('u_college').addEventListener('change', fillPrograms); fillPrograms();
+  userFilter = setupFilterPopup({ button: document.getElementById('filterBtn'), panel: document.getElementById('userFilters'), title: 'Filter students',
+    apply: () => render(),
+    reset: () => { ['u_college', 'u_year', 'u_status', 'u_account'].forEach(id => { document.getElementById(id).value = ''; }); fillPrograms(); render(); } });
   await loadAll();
 }
 
@@ -80,13 +105,19 @@ function render() {
   const table = document.getElementById('usersTable');
   const q = document.getElementById('search').value.trim().toLowerCase();
   const match = (...vals) => !q || vals.some(v => String(v || '').toLowerCase().includes(q));
-  if (tab === 'students') renderStudents(table, students.filter(s => match(s.full_name, s.student_id_number, s.university_email)));
+  const f = (id) => document.getElementById(id).value;
+  const progIds = f('u_college') ? refs.programs.filter(p => p.department_id == f('u_college')).map(p => String(p.id)) : null;
+  const keep = (s) => (!progIds || progIds.includes(String(s.program_id))) && (!f('u_program') || String(s.program_id) === f('u_program'))
+    && (!f('u_year') || s.year_level === f('u_year')) && (!f('u_status') || (s.student_status || 'Regular') === f('u_status'))
+    && (!f('u_account') || (f('u_account') === 'active' ? s.status === 'active' : s.status !== 'active'));
+  if (tab === 'students') renderStudents(table, students.filter(s => keep(s) && match(s.full_name, s.student_id_number, s.university_email)));
   else if (tab === 'admins') renderAdmins(table, admins.filter(a => match(a.full_name, a.admin_id, a.email)));
   else renderRequests(table);
 }
 
 /* ---------------- students ---------------- */
 function renderStudents(table, list) {
+  table.dataset.cards = 'title,meta:id-card,meta:materials,meta:users,status,actions';
   table.innerHTML = `<thead><tr><th>Student</th><th>Student ID</th><th>Program</th><th>Year · Section</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
     <tbody>${list.map(s => `
       <tr>
@@ -107,6 +138,7 @@ function renderStudents(table, list) {
 
 /* ---------------- administrators ---------------- */
 function renderAdmins(table, list) {
+  table.dataset.cards = 'title,meta:id-card,meta:user,status,actions';
   table.innerHTML = `<thead><tr><th>Administrator</th><th>Admin ID</th><th>Position</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
     <tbody>${list.map(a => `
       <tr>
@@ -132,6 +164,7 @@ function changeHtml(q) {
 }
 function renderRequests(table) {
   const kind = { pending: 'neutral', approved: 'success', rejected: 'danger' };
+  table.dataset.cards = 'title,meta:edit,hide,meta:clock,status,actions';
   table.innerHTML = `<thead><tr><th>Student</th><th>Change</th><th>Proof</th><th>Submitted</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
     <tbody>${requests.map(q => `
       <tr>

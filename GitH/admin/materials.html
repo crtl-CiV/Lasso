@@ -20,7 +20,7 @@
         <h1 class="page-title">Materials</h1>
         <p class="page-sub">Upload, publish and manage instructional materials.</p>
       </div>
-      <button class="btn btn-primary" onclick="openUploadModal()"><span id="uploadIcon"></span> Upload material</button>
+      <button class="btn btn-primary hide-on-phone" onclick="openUploadModal()"><span id="uploadIcon"></span> Upload material</button>
     </div>
 
     <div class="toolbar">
@@ -30,24 +30,30 @@
         <button onclick="switchTab('draft', this)">Drafts<span class="count" id="cntDraft"></span></button>
         <button onclick="switchTab('trashed', this)">Trash<span class="count" id="cntTrashed"></span></button>
       </div>
-      <div class="search" style="margin-left:auto; max-width:340px;">
+    </div>
+    <div class="report-toolbar">
+      <div class="search">
         <span id="searchIcon"></span>
         <input type="text" id="search" placeholder="Search title, subject, author or code…" aria-label="Search materials">
       </div>
+      <button class="btn btn-outline filter-btn" id="filterBtn" type="button">Filter</button>
     </div>
-
-    <div class="tabs" id="collegeTabs" role="tablist" aria-label="College" style="margin-bottom:12px;"></div>
-    <div class="filter-row">
-      <select id="f_prog" aria-label="Program"></select>
-      <select id="f_term" aria-label="Term">
+    <div class="filter-fields" id="matFilters" hidden>
+      <label for="f_college">College</label>
+      <select id="f_college"></select>
+      <label for="f_prog">Program</label>
+      <select id="f_prog"></select>
+      <label for="f_term">Term</label>
+      <select id="f_term">
         <option value="0">All terms</option><option value="1">1st Semester</option><option value="2">2nd Semester</option><option value="3">Midyear</option>
       </select>
-      <select id="f_subj" aria-label="Subject"></select>
-      <button class="link-btn" id="clearFilters" type="button">Clear filters</button>
+      <label for="f_subj">Subject</label>
+      <select id="f_subj"></select>
     </div>
     <div id="grid"></div>
   </div>
 </div>
+<button class="fab" onclick="openUploadModal()" aria-label="Upload material" title="Upload material" id="fabUpload"></button>
 
 <script src="/assets/js/api.js"></script>
 <script src="/assets/js/ui.js"></script>
@@ -60,7 +66,7 @@ let refs = { departments: [], programs: [] };
 let currentStatus = 'all';
 
 let allMaterials = [];
-let college = 'all', subjects = [];
+let college = 'all', subjects = [], matFilter = null;
 
 async function init() {
   const user = await requireAuth('admin');
@@ -70,18 +76,17 @@ async function init() {
   document.getElementById('search').addEventListener('input', renderMaterials);
   const r = await apiGet('/reference_data.php');
   if (r.success) refs = r;
-  fillProgramFilter();
-  document.getElementById('f_prog').addEventListener('change', renderMaterials);
-  document.getElementById('f_term').addEventListener('change', renderMaterials);
-  document.getElementById('f_subj').addEventListener('change', renderMaterials);
-  document.getElementById('clearFilters').addEventListener('click', () => {
-    college = 'all'; ['f_prog', 'f_term'].forEach(id => { document.getElementById(id).value = '0'; });
-    document.getElementById('f_subj').value = 'all'; document.getElementById('search').value = '';
-    fillProgramFilter(); renderMaterials();
-  });
-  document.getElementById('collegeTabs').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-college]'); if (!b) return;
-    college = b.dataset.college; fillProgramFilter(); renderMaterials();
+  document.getElementById('fabUpload').innerHTML = icon('plus', 26);
+  fillCollegeFilter(); fillProgramFilter();
+  document.getElementById('f_college').addEventListener('change', (e) => { college = e.target.value; fillProgramFilter(); });
+  matFilter = setupFilterPopup({
+    button: document.getElementById('filterBtn'), panel: document.getElementById('matFilters'), title: 'Filter materials',
+    apply: () => renderMaterials(),
+    reset: () => {
+      college = 'all'; document.getElementById('f_college').value = 'all'; fillProgramFilter();
+      ['f_prog', 'f_term'].forEach(id => { document.getElementById(id).value = '0'; });
+      document.getElementById('f_subj').value = 'all'; renderMaterials();
+    },
   });
   await loadMaterials();
 }
@@ -104,32 +109,38 @@ function viewMaterialPages(id) {
 function materialAdminCard(m) {
   const cover = m.cover_image ? `<img src="${SUPABASE_PUBLIC_URL}${esc(m.cover_image)}" alt="" loading="lazy">` : esc(m.title);
   const statusBadge = { draft: badge('neutral', 'Draft'), published: badge('success', 'Published'), trashed: badge('danger', 'Trashed') }[m.status];
-  let actions = `<button class="btn btn-outline btn-sm" onclick="viewMaterialPages(${m.id})" ${m.total_pages ? '' : 'disabled title="No pages uploaded yet"'}>${icon('eye', 14)} View pages</button>
-    <button class="btn btn-outline btn-sm" onclick='openEditModal(${JSON.stringify(m).replace(/'/g, "&#39;")})'>Edit</button>
-    <button class="btn btn-outline btn-sm" onclick='openAddPagesModal(${m.id}, ${JSON.stringify(m.title).replace(/'/g, "&#39;")})'>Add pages</button>`;
-  if (m.status === 'draft') actions += `<button class="btn btn-primary btn-sm" onclick="doAction(${m.id},'publish')">Publish</button>`;
-  if (m.status === 'published') {
-    actions += m.is_promoted
-      ? `<button class="btn btn-outline btn-sm" onclick="doAction(${m.id},'unpromote')">Unfeature</button>`
-      : `<button class="btn btn-outline btn-sm" onclick="doAction(${m.id},'promote')">${icon('star', 14)} Feature</button>`;
-  }
-  if (m.status === 'trashed') {
-    actions += `<button class="btn btn-outline btn-sm" onclick="doAction(${m.id},'restore')">Restore</button>
-      <button class="btn btn-danger btn-sm" onclick="confirmDelete(${m.id}, ${m.subscriber_count || 0})">Delete permanently</button>`;
-  } else actions += `<button class="btn btn-danger btn-sm" onclick="doAction(${m.id},'trash')">${icon('trash', 14)} Trash</button>`;
-
+  const tone = { published: 'green', draft: 'amber', trashed: 'red' }[m.status] || '';
   return `
-    <div class="mcard">
+    <div class="mcard admin-card" data-tone="${tone}" data-id="${m.id}">
+      <button class="kebab-btn" type="button" aria-label="Actions for ${esc(m.title)}" aria-haspopup="menu" aria-expanded="false" onclick="materialMenu(${m.id}, this)">${icon('more-vertical', 20)}</button>
       <div class="mcard-cover">${m.is_promoted ? badge('warning', 'Featured') : ''}${cover}</div>
       <div class="mcard-body">
         <div class="mcard-title">${esc(m.title)}</div>
         <div class="mcard-meta">${esc(m.author_name || '—')} · ${esc(m.subject_code || m.material_code)}${m.subject_title ? '' : ' · <span class="muted">no subject title</span>'}</div>
         <div class="tags"><span class="badge badge-info">${esc(yearMaskLabel(m.year_mask))}</span><span class="badge badge-warning">${esc(semesterMaskLabel(m.semester_mask))}</span><span class="badge badge-brand" title="${esc((m.courses || []).map(c => c.name).join(', ') || 'Every program')}">${esc(courseLabel(m.courses))}</span>${statusBadge}</div>
-        <div class="mcard-meta">${m.total_pages || 0} page(s) · ${m.subscriber_count} active subscriber(s)</div>
-        <div class="mcard-foot"><span class="price">${peso(m.price)}</span></div>
-        <div class="mcard-actions">${actions}</div>
+        <div class="mcard-stats"><span title="Pages">${icon('file', 15)} ${m.total_pages || 0} page${m.total_pages == 1 ? '' : 's'}</span><span title="Active subscribers">${icon('users', 15)} ${m.subscriber_count}</span></div>
+        <div class="mcard-foot"><span class="price">${peso(m.price)}</span>${m.status === 'draft' ? `<button class="btn btn-primary btn-sm" onclick="doAction(${m.id},'publish')">${icon('check', 14)} Publish</button>` : ''}</div>
       </div>
     </div>`;
+}
+
+/** ⋮ menu: everything an admin can do with one material. */
+function materialMenu(id, btn) {
+  const m = allMaterials.find(x => x.id == id); if (!m) return;
+  const items = [
+    { label: 'View pages', icon: 'eye', run: () => viewMaterialPages(m.id), disabled: !m.total_pages },
+    { label: 'Edit details', icon: 'edit', run: () => openEditModal(m) },
+    { label: 'Add pages', icon: 'plus', run: () => openAddPagesModal(m.id, m.title) },
+  ];
+  if (m.status === 'draft') items.push({ label: 'Publish', icon: 'check', run: () => doAction(m.id, 'publish') });
+  if (m.status === 'published') items.push(m.is_promoted
+    ? { label: 'Remove from Featured', icon: 'star', run: () => doAction(m.id, 'unpromote') }
+    : { label: 'Feature in the Store', icon: 'star', run: () => doAction(m.id, 'promote') });
+  if (m.status === 'trashed') items.push(
+    { label: 'Restore', icon: 'undo', run: () => doAction(m.id, 'restore') },
+    { label: 'Delete permanently', icon: 'trash', danger: true, run: () => confirmDelete(m.id, m.subscriber_count || 0) });
+  else items.push({ label: 'Move to Trash', icon: 'trash', danger: true, run: () => doAction(m.id, 'trash') });
+  openKebab(btn, items, m.title);
 }
 
 async function loadMaterials() {
@@ -149,6 +160,13 @@ async function loadSubjects() {
 const openToCollege = (m, d) => !(m.courses || []).length || m.courses.some(c => c.department_id == d);
 const openToProgram = (m, p) => !(m.courses || []).length || m.courses.some(c => c.id == p);
 
+/** College dropdown; the counts follow the open status tab (a material open to every program counts in every college). */
+function fillCollegeFilter(byStatus = []) {
+  const sel = document.getElementById('f_college');
+  sel.innerHTML = `<option value="all">All colleges (${byStatus.length})</option>` +
+    refs.departments.map(d => `<option value="${d.id}">${esc(d.name)} (${byStatus.filter(m => openToCollege(m, d.id)).length})</option>`).join('');
+  sel.value = college;
+}
 function fillProgramFilter() {
   const sel = document.getElementById('f_prog'), keep = sel.value;
   const progs = refs.programs.filter(p => college === 'all' || p.department_id == college);
@@ -165,10 +183,7 @@ function renderMaterials() {
   document.getElementById('cntTrashed').textContent = ` ${count('trashed')}`;
   const byStatus = currentStatus === 'all' ? live : allMaterials.filter(m => m.status === currentStatus);
 
-  // college tabs (a material open to every program counts under every college)
-  document.getElementById('collegeTabs').innerHTML =
-    `<button class="${college === 'all' ? 'active' : ''}" data-college="all" role="tab">All colleges<span class="count">${byStatus.length}</span></button>` +
-    refs.departments.map(d => `<button class="${college == d.id ? 'active' : ''}" data-college="${d.id}" role="tab">${esc(d.name)}<span class="count">${byStatus.filter(m => openToCollege(m, d.id)).length}</span></button>`).join('');
+  fillCollegeFilter(byStatus);
 
   const prog = +document.getElementById('f_prog').value, term = +document.getElementById('f_term').value;
   const q = document.getElementById('search').value.trim().toLowerCase();
@@ -187,6 +202,7 @@ function renderMaterials() {
       <div class="subject-group-head"><h2>${esc(g.title)}</h2>${g.code ? `<span class="code">${esc(g.code)}</span>` : ''}<span class="n">${g.items.length} material${g.items.length === 1 ? '' : 's'}</span></div>
       <div class="grid cols-3">${g.items.map(materialAdminCard).join('')}</div>
     </section>`).join('') : '<div class="empty-state">No materials match these filters.</div>';
+  if (matFilter) matFilter.update();
 }
 
 /* ---------- subject title field: pick an existing subject or "Other" to type a new one ---------- */

@@ -28,29 +28,26 @@
 
     <div id="salesPane">
     <h2 class="section-title" style="margin:0 0 12px; font-size:20px;">Sales report by instructional material</h2>
-    <div class="report-layout">
-      <aside class="card filter-panel">
-        <h3>Material</h3>
-        <select id="f_material" aria-label="Material"></select>
-
-        <h3>Student</h3>
-        <select id="f_department" aria-label="College"></select>
-        <select id="f_program" aria-label="Program"></select>
-
-        <h3>Material year level</h3>
-        <select id="f_year_level" aria-label="Year level"></select>
-
-        <h3>Purchased during</h3>
-        <select id="f_semester" aria-label="Term"></select>
-        <select id="f_academic_year" aria-label="Academic year"></select>
-        <label for="f_date_from">From</label><input type="date" id="f_date_from">
-        <label for="f_date_to">To</label><input type="date" id="f_date_to">
-
-        <button class="btn btn-primary" id="applyBtn" onclick="loadReport()">Apply filters</button>
-        <button class="btn btn-outline" id="resetBtn" onclick="resetFilters()">Reset</button>
-        <button class="btn btn-accent" id="printBtn" onclick="printReport()"><span id="printIcon"></span> Print report</button>
-      </aside>
-
+    <div class="report-toolbar">
+      <button class="btn btn-outline filter-btn" id="filterBtn" type="button">Filter</button>
+      <span class="spacer"></span>
+      <button class="btn btn-accent" id="printBtn" onclick="printReport()"><span id="printIcon"></span> Print report</button>
+    </div>
+    <div class="filter-fields" id="salesFilters" hidden>
+      <h3>Material</h3>
+      <select id="f_material" aria-label="Material"></select>
+      <h3>Student</h3>
+      <div class="form-row"><select id="f_department" aria-label="College"></select><select id="f_program" aria-label="Program"></select></div>
+      <h3>Material year level</h3>
+      <select id="f_year_level" aria-label="Year level"></select>
+      <h3>Purchased during</h3>
+      <div class="form-row"><select id="f_semester" aria-label="Term"></select><select id="f_academic_year" aria-label="Academic year"></select></div>
+      <div class="form-row">
+        <div><label for="f_date_from">From</label><input type="date" id="f_date_from"></div>
+        <div><label for="f_date_to">To</label><input type="date" id="f_date_to"></div>
+      </div>
+    </div>
+    <div>
       <section>
         <div class="summary-tiles">
           <div class="stat"><div class="stat-label">Subscriptions sold</div><div class="stat-value" id="summarySubs">0</div></div>
@@ -59,7 +56,7 @@
         </div>
 
         <div class="card flush">
-          <div class="table-wrap"><table>
+          <div class="table-wrap"><table data-cards="title,hide,meta:users,hide,hide,amount,meta:sales">
             <thead><tr><th>Instructional material</th><th>Subscribers</th><th>Active</th><th>Expired</th><th>Price / sub</th><th>Revenue</th><th>% of total</th></tr></thead>
             <tbody id="reportBody"></tbody>
           </table></div>
@@ -72,7 +69,7 @@
 
         <div class="card flush">
           <div class="card-head"><h2>Author revenue</h2><span class="muted small">Currently active subscriptions only — drops as subscriptions expire</span></div>
-          <div class="table-wrap"><table>
+          <div class="table-wrap"><table data-cards="title,meta:users,amount">
             <thead><tr><th>Author</th><th>Active subscriptions</th><th>Active revenue</th></tr></thead>
             <tbody id="authorRankingBody"></tbody>
           </table></div>
@@ -84,21 +81,19 @@
     <div id="archivePane" class="hidden">
       <h2 class="section-title" style="margin:0 0 4px; font-size:20px;">Purchase history archive</h2>
       <p class="muted small" style="margin:0 0 14px;">Every approved purchase, kept after the subscriptions expire. Grouped by academic year and term.</p>
-      <div class="report-layout">
-        <aside class="card filter-panel">
-          <h3>Term</h3>
-          <select id="a_academic_year" aria-label="Academic year"></select>
-          <select id="a_semester" aria-label="Term"></select>
-          <h3>Student</h3>
-          <select id="a_department" aria-label="College"></select>
-          <select id="a_program" aria-label="Program"></select>
-          <label for="a_q">Name, student ID, billing or OR no.</label>
-          <input type="search" id="a_q" placeholder="Search…" autocomplete="off">
-          <button class="btn btn-primary" id="a_apply" onclick="loadArchive()">Apply filters</button>
-          <button class="btn btn-outline" onclick="resetArchive()">Reset</button>
-          <button class="btn btn-accent" id="a_print" onclick="printArchive()"><span id="a_printIcon"></span> Print archive</button>
-          <button class="btn btn-outline" id="a_csv" onclick="downloadArchiveCsv()">Download CSV</button>
-        </aside>
+      <div class="report-toolbar">
+        <div class="search"><span id="a_searchIcon"></span><input type="search" id="a_q" placeholder="Name, student ID, billing or OR no." aria-label="Search purchases" autocomplete="off"></div>
+        <button class="btn btn-outline filter-btn" id="a_filterBtn" type="button">Filter</button>
+        <button class="btn btn-accent" id="a_print" onclick="printArchive()"><span id="a_printIcon"></span> Print</button>
+        <button class="btn btn-outline" id="a_csv" onclick="downloadArchiveCsv()">CSV</button>
+      </div>
+      <div class="filter-fields" id="archiveFilters" hidden>
+        <h3>Term</h3>
+        <div class="form-row"><select id="a_academic_year" aria-label="Academic year"></select><select id="a_semester" aria-label="Term"></select></div>
+        <h3>Student</h3>
+        <div class="form-row"><select id="a_department" aria-label="College"></select><select id="a_program" aria-label="Program"></select></div>
+      </div>
+      <div>
         <section>
           <div class="summary-tiles">
             <div class="stat"><div class="stat-label">Paid billings</div><div class="stat-value" id="a_billings">0</div></div>
@@ -107,14 +102,14 @@
           </div>
           <div class="card flush">
             <div class="card-head"><h2>By term</h2><span class="muted small">Click a term to see only its purchases</span></div>
-            <div class="table-wrap"><table>
+            <div class="table-wrap"><table data-cards="title,meta:clock,meta:receipt,hide,amount">
               <thead><tr><th>Academic year</th><th>Term</th><th>Billings</th><th>Materials</th><th>Total</th></tr></thead>
               <tbody id="a_termsBody"></tbody>
             </table></div>
           </div>
           <div class="card flush">
             <div class="card-head"><h2>Purchases</h2><span class="muted small" id="a_count"></span></div>
-            <div class="table-wrap"><table>
+            <div class="table-wrap"><table data-cards="meta:clock,meta:receipt,title,hide,hide,hide,hide,amount">
               <thead><tr><th>Paid on</th><th>Billing</th><th>Student</th><th>Term</th><th>Materials</th><th>OR no.</th><th>Approved by</th><th class="text-right">Amount</th></tr></thead>
               <tbody id="a_body"></tbody>
             </table></div>
@@ -140,12 +135,17 @@ async function init() {
   document.getElementById('a_printIcon').innerHTML = icon('print', 16);
   await loadFilterOptions();
   fillArchiveFilters();
+  document.getElementById('a_searchIcon').innerHTML = icon('search', 18);
+  salesFilter = setupFilterPopup({ button: document.getElementById('filterBtn'), panel: document.getElementById('salesFilters'), title: 'Filter sales report',
+    apply: () => loadReport(), reset: () => { resetFilters(); } });
+  archiveFilter = setupFilterPopup({ button: document.getElementById('a_filterBtn'), panel: document.getElementById('archiveFilters'), title: 'Filter purchases',
+    apply: () => loadArchive(), reset: () => resetArchive() });
   if (new URLSearchParams(location.search).get('tab') === 'archive') showTab('archive');
   await loadReport();
 }
 
 /* =============== tabs =============== */
-let archiveLoaded = false;
+let archiveLoaded = false, salesFilter = null, archiveFilter = null, archiveSearchTimer = null;
 function showTab(tab) {
   document.querySelectorAll('#reportTabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   document.getElementById('salesPane').classList.toggle('hidden', tab !== 'sales');
@@ -169,7 +169,8 @@ function fillArchiveFilters() {
     const progs = refs.programs.filter(p => d === '0' || p.department_id == d);
     sel.innerHTML = `<option value="0">All programs</option>` + progs.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
   });
-  document.getElementById('a_q').addEventListener('keydown', e => { if (e.key === 'Enter') loadArchive(); });
+  document.getElementById('a_q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(archiveSearchTimer); loadArchive(); } });
+  document.getElementById('a_q').addEventListener('input', () => { clearTimeout(archiveSearchTimer); archiveSearchTimer = setTimeout(loadArchive, 450); });
 }
 function archiveParams() {
   return new URLSearchParams({
@@ -206,6 +207,7 @@ async function loadArchive() {
 }
 function pickTerm(ay, sem) {
   document.getElementById('a_academic_year').value = ay; document.getElementById('a_semester').value = sem; loadArchive();
+  if (archiveFilter) archiveFilter.update();
 }
 function resetArchive() {
   ['a_academic_year', 'a_semester', 'a_department', 'a_program'].forEach(id => { const el = document.getElementById(id); el.value = el.options[0].value; });
