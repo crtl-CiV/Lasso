@@ -224,8 +224,7 @@ function printArchive() {
   const terms = r.terms.map(t => `<tr><td>${esc(t.academic_year)}</td><td>${esc(t.semester)}</td><td style="text-align:right;">${t.billings}</td><td style="text-align:right;">${t.materials}</td><td style="text-align:right;">${peso(t.total)}</td></tr>`).join('');
   const rows = r.billings.map(b => `<tr><td>${fmtDate(b.paid_at)}</td><td>${esc(b.billing_code)}</td><td>${esc(b.student_name)}<br><small>${esc(b.student_id_number)} · ${esc(b.program || '—')}</small></td>
       <td>${esc(b.semester)}<br><small>AY ${esc(b.academic_year)}</small></td><td>${b.items.map(i => esc(i.title)).join('<br>')}</td><td>${esc(b.receipt_number || '—')}</td><td style="text-align:right;">${peso(b.total_amount)}</td></tr>`).join('');
-  const win = window.open('', '_blank', 'width=1000,height=900');
-  win.document.write(`<html><head><title>LASSO Purchase History Archive</title>
+  const html = `<html><head><title>LASSO Purchase History Archive</title>
     <style>body{font-family:Arial,sans-serif;padding:30px;color:#111}h1{color:#4338ca;margin-bottom:2px}h2{font-size:1rem;margin:22px 0 0}
     .meta{color:#555;font-size:.85rem;margin-bottom:8px}table{width:100%;border-collapse:collapse;margin-top:10px}
     th,td{border:1px solid #ccc;padding:6px 8px;font-size:.8rem;vertical-align:top}th{background:#4338ca;color:#fff;text-align:left}
@@ -240,7 +239,10 @@ function printArchive() {
     <h2>Purchases</h2>
     <table><thead><tr><th>Paid on</th><th>Billing</th><th>Student</th><th>Term</th><th>Materials</th><th>OR no.</th><th>Amount</th></tr></thead><tbody>${rows || '<tr><td colspan="7">None</td></tr>'}</tbody>
       <tfoot><tr><td colspan="6">Total collected</td><td style="text-align:right;">${peso(r.summary.total)}</td></tr></tfoot></table>
-    </body></html>`);
+    </body></html>`;
+  if (printHtml(html, 'LASSO Purchase History Archive')) return;   // LASSO app
+  const win = window.open('', '_blank', 'width=1000,height=900');
+  win.document.write(html);
   win.document.close(); win.focus(); win.print();
 }
 function downloadArchiveCsv() {
@@ -250,9 +252,7 @@ function downloadArchiveCsv() {
   const lines = lastArchive.billings.map(b => [String(b.paid_at).slice(0, 10), b.billing_code, b.student_name, b.student_id_number, b.college, b.program,
     b.academic_year, b.semester, b.items.map(i => i.title).join('; '), b.receipt_number, b.approved_by, b.total_amount.toFixed(2)].map(q).join(','));
   const blob = new Blob(['\ufeff' + [head.map(q).join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = `lasso-purchase-archive-${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  saveBlob(blob, `lasso-purchase-archive-${new Date().toISOString().slice(0, 10)}.csv`);
 }
 
 /* =============== sales report =============== */
@@ -347,8 +347,7 @@ function printReport() {
       <td style="text-align:right;">${r.active}</td><td style="text-align:right;">${peso(r.price)}</td>
       <td style="text-align:right;">${peso(r.active_revenue)}</td><td style="text-align:right;">${r.active_share}%</td></tr>`).join('');
 
-  const win = window.open('', '_blank', 'width=900,height=900');
-  win.document.write(`
+  const doc = `
     <html><head><title>LASSO Sales Report</title>
     <style>
       body { font-family: Arial, sans-serif; padding: 30px; color: #111; }
@@ -367,7 +366,10 @@ function printReport() {
       <thead><tr><th>Instructional material</th><th style="text-align:right;">Active subscribers</th><th style="text-align:right;">Price / sub</th><th style="text-align:right;">Revenue</th><th style="text-align:right;">% of total</th></tr></thead>
       <tbody>${html || '<tr><td colspan="5">No active subscriptions match these filters.</td></tr>'}</tbody>
       <tfoot><tr><td>Total</td><td style="text-align:right;">${totalActive}</td><td></td><td style="text-align:right;">${peso(sum.active_revenue)}</td><td></td></tr></tfoot>
-    </table></body></html>`);
+    </table></body></html>`;
+  if (printHtml(doc, 'LASSO Sales Report')) return;   // LASSO app
+  const win = window.open('', '_blank', 'width=900,height=900');
+  win.document.write(doc);
   win.document.close(); win.focus(); win.print();
 }
 

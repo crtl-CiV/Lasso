@@ -244,3 +244,27 @@ document.addEventListener('keydown', (e) => {
 ['selectstart', 'dragstart'].forEach(type => document.addEventListener(type, (e) => {
   if (e.target.closest && e.target.closest('#pageReader')) e.preventDefault();
 }));
+
+
+// ---------- LASSO Android app ----------
+// Inside the app, Android's WebView can't run window.print() or save <a download> files, so the
+// app provides window.LassoApp. These helpers use it when present and the browser otherwise.
+const IN_APP = !!(window.LassoApp && typeof window.LassoApp.print === 'function');
+
+/** Prints a full HTML document. In the app: Android's print screen (any printer or "Save as PDF"). */
+function printHtml(html, title) {
+  if (IN_APP) { window.LassoApp.print(html, title || 'LASSO'); return true; }
+  return false;   // caller prints the browser way
+}
+
+/** Saves a Blob as a file. In the app: into the phone's Downloads folder. */
+async function saveBlob(blob, fileName) {
+  if (IN_APP && typeof window.LassoApp.saveFile === 'function') {
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+    window.LassoApp.saveFile(btoa(bin), fileName, blob.type || 'application/octet-stream');
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}

@@ -101,6 +101,7 @@ async function printBillingStatement(code, btn) {
   try {
     const r = await apiPost('/cart/statement_print.php', { billing_code: code });
     if (!r.success) { toast(r.message, 'error'); return; }
+    if (printHtml(billingStatementHtml(r.statement, location.origin + '/assets/img/isatu-seal.png'), 'Billing Statement ' + code)) return;   // LASSO app
     document.getElementById('bsPrintFrame')?.remove();
     const frame = document.createElement('iframe');
     frame.id = 'bsPrintFrame';
